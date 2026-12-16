@@ -17,7 +17,7 @@ export function BrandStrip({ brands = localPublicBrands }: { brands?: Brand[] })
         </Link>
       </div>
 
-      <div className="brand-panel" aria-label={`Marcas seleccionadas: ${brands.map((brand) => brand.name).join(", ")}`}>
+      <div className="brand-panel" role="group" aria-label={`Marcas seleccionadas: ${brands.map((brand) => brand.name).join(", ")}`}>
         {brands.map((brand) => (
           <Link className="brand-wordmark" href={`/marcas/${brand.slug}`} key={brand.id}>
             {brand.name}

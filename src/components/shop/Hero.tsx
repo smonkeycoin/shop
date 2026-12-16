@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BadgeCheck } from "lucide-react";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 
 export function Hero() {
   return (
@@ -8,10 +8,14 @@ export function Hero() {
       <div className="section-shell hero-inner">
         <div className="hero-copy">
           <span className="pill">
-            <BadgeCheck size={16} aria-hidden="true" />
+            <ShieldCheck size={16} aria-hidden="true" />
             Tienda en línea de cuidado respiratorio
           </span>
-          <h1>Equipamiento y productos para terapia respiratoria</h1>
+          <h1>
+            <span>Equipamiento y</span>{" "}
+            <span>productos para</span>{" "}
+            <span className="hero-accent">terapia respiratoria</span>
+          </h1>
           <p>
             Productos seleccionados para hacer más simple el cuidado respiratorio cotidiano.
           </p>
@@ -26,15 +30,16 @@ export function Hero() {
           </div>
         </div>
 
-        <div className="hero-product-stage" aria-label="Composición editorial de productos respiratorios">
+        <div className="hero-product-stage" role="group" aria-label="Productos respiratorios">
           <div className="hero-pedestal" aria-hidden="true" />
           <div className="hero-product hero-product-vortex">
             <Image
               src="/products/vortex/vortex-spacer-baby-mask-cutout-reference.png"
               alt="VORTEX Cámara Espaciadora"
               fill
-              sizes="(max-width: 900px) 78vw, 34vw"
-              priority
+              sizes="(max-width: 720px) 68vw, (max-width: 1680px) 35vw, 585px"
+              quality={88}
+              preload
             />
           </div>
           <div className="hero-product hero-product-aero">
@@ -42,7 +47,8 @@ export function Hero() {
               src="/products/aerochamber/aerochamber-flowvu-lineup-cutout-reference.png"
               alt="AeroChamber Plus Flow-Vu"
               fill
-              sizes="(max-width: 900px) 58vw, 25vw"
+              loading="eager"
+              sizes="(max-width: 720px) 45vw, (max-width: 1680px) 23vw, 385px"
             />
           </div>
           <div className="hero-product hero-product-neilmed">
@@ -50,7 +56,8 @@ export function Hero() {
               src="/products/neilmed/neilmed-pediamist-front-cutout-reference.png"
               alt="NeilMed Pedia Mist"
               fill
-              sizes="(max-width: 900px) 24vw, 10vw"
+              loading="eager"
+              sizes="(max-width: 720px) 20vw, (max-width: 1680px) 10vw, 168px"
             />
           </div>
           <div className="hero-product hero-product-sterimar">
@@ -58,7 +65,8 @@ export function Hero() {
               src="/products/sterimar/sterimar-breathe-easy-daily-front-reference.png"
               alt="Stérimar Higiene Nasal"
               fill
-              sizes="(max-width: 900px) 24vw, 10vw"
+              loading="eager"
+              sizes="(max-width: 720px) 20vw, (max-width: 1680px) 10vw, 168px"
             />
           </div>
         </div>

@@ -4,7 +4,7 @@ import type { FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronDown,
   Heart,
@@ -40,7 +40,16 @@ const navItems = [
 // TODO: Replace public login destination when customer accounts are implemented.
 const publicLoginHref = "/admin/login";
 
-export function Header() {
+export type HomeNavigation = Record<string, { label: string; href: string }[]>;
+
+type HeaderProps = {
+  homeNavigation?: HomeNavigation;
+};
+
+export function Header({ homeNavigation }: HeaderProps) {
+  const header = useRef<HTMLElement>(null);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const [dropdown, setDropdown] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
@@ -56,6 +65,22 @@ export function Header() {
     return searchProducts(query).slice(0, 5);
   }, [query]);
 
+  function closeMenus() {
+    setMenuOpen(false);
+    setDropdown(null);
+  }
+
+  useEffect(() => {
+    if (!menuOpen && !dropdown) return;
+
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !header.current?.contains(event.target)) closeMenus();
+    }
+
+    document.addEventListener("pointerdown", dismiss);
+    return () => document.removeEventListener("pointerdown", dismiss);
+  }, [menuOpen, dropdown]);
+
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanQuery = query.trim();
@@ -63,7 +88,7 @@ export function Header() {
     if (cleanQuery) {
       router.push(`/productos?q=${encodeURIComponent(cleanQuery)}`);
       setSearchFocused(false);
-      setMenuOpen(false);
+      closeMenus();
     }
   }
 
@@ -94,10 +119,40 @@ export function Header() {
         </div>
       </div>
 
-      <header className="site-header">
+      <header
+        className="site-header"
+        ref={header}
+        onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeMenus();
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          if (dropdown) {
+            header.current?.querySelector<HTMLButtonElement>('.nav-toggle[aria-expanded="true"]')?.focus();
+            setDropdown(null);
+          } else if (menuOpen) {
+            closeMenus();
+            menuButton.current?.focus();
+          }
+        }}
+      >
         <div className="section-shell header-main">
           <Logo />
-          <form className="search-form" role="search" onSubmit={handleSearch}>
+          <form
+            className="search-form"
+            role="search"
+            onSubmit={handleSearch}
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setSearchFocused(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && searchFocused) {
+                event.preventDefault();
+                event.currentTarget.querySelector("input")?.focus();
+                setSearchFocused(false);
+              }
+            }}
+          >
             <label className="sr-only" htmlFor="site-search">
               Buscar productos
             </label>
@@ -106,12 +161,14 @@ export function Header() {
               type="search"
               placeholder="Buscar productos..."
               value={query}
-              onBlur={() => window.setTimeout(() => setSearchFocused(false), 120)}
               onChange={(event) => {
                 setQuery(event.target.value);
                 setSearchFocused(true);
               }}
-              onFocus={() => setSearchFocused(true)}
+              onFocus={() => {
+                closeMenus();
+                setSearchFocused(true);
+              }}
             />
             <button className="search-button" type="submit" aria-label="Buscar">
               <Search size={18} aria-hidden="true" />
@@ -156,7 +213,7 @@ export function Header() {
               <User size={20} aria-hidden="true" />
               <span>Iniciar sesión</span>
             </Link>
-            <Link className="header-action favorite-header-action" href="/favoritos">
+            <Link className="header-action favorite-header-action" href="/favoritos" aria-label="Favoritos">
               <Heart size={20} aria-hidden="true" />
               <span>Favoritos</span>
               {favoriteIds.length > 0 ? <span className="mini-count">{favoriteIds.length}</span> : null}
@@ -165,7 +222,10 @@ export function Header() {
               className="header-action cart-button"
               type="button"
               aria-label={`Carrito con ${cartCount} productos`}
-              onClick={openCart}
+              onClick={() => {
+                closeMenus();
+                openCart();
+              }}
             >
               <ShoppingCart size={20} aria-hidden="true" />
               <span className="cart-badge">{cartCount}</span>
@@ -176,7 +236,12 @@ export function Header() {
               type="button"
               aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
               aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((current) => !current)}
+              aria-controls="shop-navigation"
+              ref={menuButton}
+              onClick={() => {
+                setDropdown(null);
+                setMenuOpen((current) => !current);
+              }}
             >
               {menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
             </button>
@@ -184,18 +249,51 @@ export function Header() {
         </div>
 
         <div className={`nav-wrap ${menuOpen ? "open" : ""}`}>
-          <nav className="section-shell primary-nav" aria-label="Navegación principal">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                className={isActive(item.href) ? "active" : undefined}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-              >
-                {item.label}
-                {item.dropdown ? <ChevronDown size={15} aria-hidden="true" /> : null}
-              </Link>
-            ))}
+          <nav className="section-shell primary-nav" id="shop-navigation" aria-label="Navegación principal">
+            {navItems.map((item) => {
+              const links = homeNavigation?.[item.href];
+              const expanded = dropdown === item.href;
+              const id = `nav-${item.href.slice(1)}`;
+              const link = (
+                <Link
+                  key={item.href}
+                  className={isActive(item.href) ? "active" : undefined}
+                  href={item.href}
+                  onClick={closeMenus}
+                >
+                  {item.label}
+                  {item.dropdown && !homeNavigation ? <ChevronDown size={15} aria-hidden="true" /> : null}
+                </Link>
+              );
+
+              if (!links?.length) return link;
+              return (
+                <div
+                  className="nav-group"
+                  key={item.href}
+                  onBlur={(event) => {
+                    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setDropdown(null);
+                  }}
+                >
+                  {link}
+                  <button
+                    type="button"
+                    className="nav-toggle"
+                    aria-label={`Opciones de ${item.label}`}
+                    aria-expanded={expanded}
+                    aria-controls={id}
+                    onClick={() => setDropdown(expanded ? null : item.href)}
+                  >
+                    <ChevronDown size={17} aria-hidden="true" />
+                  </button>
+                  <div className="nav-options" id={id} hidden={!expanded}>
+                    {links.map(({ label, href }) => (
+                      <Link href={href} key={href} onClick={closeMenus}>{label}</Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
           </nav>
         </div>
       </header>

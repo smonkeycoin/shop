@@ -1,11 +1,16 @@
 import type { ReactNode } from "react";
 import { Footer } from "./Footer";
-import { Header } from "./Header";
+import { Header, type HomeNavigation } from "./Header";
 
-export function ShopLayout({ children }: { children: ReactNode }) {
+type ShopLayoutProps = {
+  children: ReactNode;
+  homeNavigation?: HomeNavigation;
+};
+
+export function ShopLayout({ children, homeNavigation }: ShopLayoutProps) {
   return (
-    <main className="shop-page">
-      <Header />
+    <main className={homeNavigation ? "shop-page glass-home" : "shop-page"}>
+      <Header homeNavigation={homeNavigation} />
       {children}
       <Footer />
     </main>
