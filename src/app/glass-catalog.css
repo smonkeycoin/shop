@@ -6,6 +6,14 @@
 .glass-inner::before { max-height: 100%; }
 .glass-inner .primary-nav a.active { color: var(--glass-link); }
 .glass-shop :is(.catalog-page, .directory-page, .pdp-page, .bundle-detail-page) { max-width: 1480px; }
+/* Keep the footer below the viewport until the URL filters have hydrated. */
+.glass-shop .catalog-loading {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-block-start: clamp(24px, 4vw, 64px);
+  color: var(--glass-ink);
+  font-weight: 600;
+}
 .glass-shop .breadcrumbs {
   color: #314f77;
   padding-block-start: clamp(20px, 2vw, 32px);
