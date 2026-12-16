@@ -7,6 +7,7 @@ import { Newsletter } from "@/components/shop/Newsletter";
 import { ShopLayout } from "@/components/shop/ShopLayout";
 import { TrustBar } from "@/components/shop/TrustBar";
 import { getStorefrontCatalog } from "@/lib/repositories/catalogRepository";
+import "./glass.css";
 
 export default async function Home() {
   const catalog = await getStorefrontCatalog();
@@ -14,7 +15,15 @@ export default async function Home() {
   const featuredBundles = catalog.bundles.filter((bundle) => bundle.featured).slice(0, 3);
 
   return (
-    <ShopLayout>
+    <ShopLayout
+      homeNavigation={{
+        "/productos": visibleProducts.map(({ name, slug }) => ({ label: name, href: `/productos/${slug}` })),
+        "/categorias": catalog.categories.map(({ name, slug }) => ({
+          label: name,
+          href: `/productos?categoria=${encodeURIComponent(slug)}#product-results`,
+        })),
+      }}
+    >
       <Hero />
       <TrustBar />
       <FeaturedProducts products={visibleProducts} />

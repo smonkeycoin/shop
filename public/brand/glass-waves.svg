@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1580 1100" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="ice" x1=".22" y1=".31" x2=".78" y2=".68">
+      <stop stop-color="#f4fcff" stop-opacity="0"/>
+      <stop offset=".47" stop-color="#ccedff" stop-opacity=".68"/>
+      <stop offset=".78" stop-color="#8fcaff" stop-opacity=".37"/>
+      <stop offset="1" stop-color="#eefaff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="violet" x1=".15" y1=".1" x2=".55" y2=".64">
+      <stop stop-color="#a7bcff" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#c7a8ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rim">
+      <stop offset=".27" stop-color="white" stop-opacity="0"/>
+      <stop offset=".49" stop-color="white" stop-opacity=".78"/>
+      <stop offset=".7" stop-color="white" stop-opacity=".18"/>
+      <stop offset=".9" stop-color="white" stop-opacity=".92"/>
+      <stop offset="1" stop-color="white" stop-opacity=".1"/>
+    </linearGradient>
+    <linearGradient id="fade" x2="0" y2="1">
+      <stop offset=".11" stop-color="#000"/>
+      <stop offset=".17" stop-color="#fff"/>
+      <stop offset=".9" stop-color="#fff"/>
+      <stop offset="1" stop-color="#000"/>
+    </linearGradient>
+    <mask id="soft"><rect width="1580" height="1100" fill="url(#fade)"/></mask>
+  </defs>
+  <g mask="url(#soft)" stroke="url(#rim)" stroke-width="1.3">
+    <path d="M-100 610C630 542 745 395 993 -24H1730V119C1315 67 1310 303 994 359S760 481 405 690S50 811 -100 850Z" fill="url(#ice)"/>
+    <path d="M-100 826C697 729 574 425 966 368S1459 236 1680 146V1210H-100Z" fill="url(#violet)" stroke="none"/>
+    <path d="M-100 938C735 930 1313 294 1650 167V627C1096 539 1209 731 938 794S798 799 375 1210H-100Z" fill="url(#ice)"/>
+  </g>
+</svg>
