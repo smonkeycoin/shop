@@ -41,7 +41,7 @@ export function ShippingInfoPage({ shippingSettings }: ShippingInfoPageProps) {
   ].filter((item): item is [string, string] => Boolean(item));
 
   return (
-    <main className="public-polish-page shipping-info-page">
+    <div className="public-polish-page shipping-info-page">
       <section className="section-shell public-hero shipping-hero">
         <p className="public-eyebrow">ENVÍOS</p>
         <h1>Tu pedido, claro desde antes de pagar.</h1>
@@ -225,6 +225,6 @@ export function ShippingInfoPage({ shippingSettings }: ShippingInfoPageProps) {
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

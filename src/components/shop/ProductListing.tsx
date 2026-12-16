@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Activity, Check, Cloud, Droplets, Filter, LayoutGrid, Package, Search, Wind } from "lucide-react";
 import { subcategories } from "@/data/catalog";
@@ -66,7 +66,7 @@ export function ProductListing({
   const urlCategory = searchParams.get("categoria");
   const urlBrand = searchParams.get("marca");
   const query = searchParams.get("q") ?? "";
-  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const filterDialog = useRef<HTMLDialogElement>(null);
   const categorySlug = initialCategory ?? urlCategory ?? "todos";
   const brandSlug = initialBrand ?? urlBrand ?? "todos";
   const [subcategorySlug, setSubcategorySlug] = useState(searchParams.get("subcategoria") ?? "todos");
@@ -231,7 +231,7 @@ export function ProductListing({
       ) : null}
 
       <div className="catalog-toolbar">
-        <button className="filter-trigger" type="button" onClick={() => setMobileFiltersOpen(true)}>
+        <button className="filter-trigger" type="button" aria-haspopup="dialog" onClick={() => filterDialog.current?.showModal()}>
           <Filter size={17} aria-hidden="true" />
           <span className="filter-trigger-label-full">Filtros</span>
           <span className="filter-trigger-label-mobile">Más filtros</span>
@@ -292,18 +292,18 @@ export function ProductListing({
         </div>
       </div>
 
-      <div className={`mobile-filter-layer ${mobileFiltersOpen ? "open" : ""}`}>
-        <button className="cart-backdrop" type="button" aria-label="Cerrar filtros" onClick={() => setMobileFiltersOpen(false)} />
-        <aside className="mobile-filter-drawer" role="dialog" aria-modal="true" aria-label="Filtros">
+      <dialog className="mobile-filter-layer" aria-label="Filtros" ref={filterDialog}>
+        <button className="cart-backdrop" type="button" aria-label="Cerrar filtros" onClick={() => filterDialog.current?.close()} />
+        <div className="mobile-filter-drawer">
           <div className="mobile-filter-header">
             <h2>Filtros</h2>
-            <button type="button" className="button-secondary" onClick={() => setMobileFiltersOpen(false)}>
+            <button type="button" className="button-primary" onClick={() => filterDialog.current?.close()}>
               Aplicar
             </button>
           </div>
           {filters}
-        </aside>
-      </div>
+        </div>
+      </dialog>
     </section>
   );
 }
@@ -343,6 +343,7 @@ function FilterControls({
   subcategorySlug: string;
   useTag: string;
 }) {
+  const groupId = useId();
   const visibleCategorySlugs = new Set(categories.map((category) => category.slug));
   const visibleSubcategories =
     categorySlug === "todos"
@@ -364,7 +365,7 @@ function FilterControls({
             disabled={lockedFilters && categorySlug === category.slug}
             key={category.slug}
             label={category.shortName}
-            name="category-filter"
+            name={`${groupId}-category-filter`}
             onChange={() => setCategorySlug(category.slug)}
           />
         ))}
@@ -375,7 +376,7 @@ function FilterControls({
             checked={subcategorySlug === subcategory.slug}
             key={subcategory.slug}
             label={subcategory.name}
-            name="subcategory-filter"
+            name={`${groupId}-subcategory-filter`}
             onChange={() => setSubcategorySlug(subcategory.slug)}
           />
         ))}
@@ -387,7 +388,7 @@ function FilterControls({
             disabled={lockedFilters && brandSlug === brand.slug}
             key={brand.slug}
             label={brand.name}
-            name="brand-filter"
+            name={`${groupId}-brand-filter`}
             onChange={() => setBrandSlug(brand.slug)}
           />
         ))}
@@ -398,7 +399,7 @@ function FilterControls({
             checked={availability === option.id}
             key={option.id}
             label={option.label}
-            name="availability-filter"
+            name={`${groupId}-availability-filter`}
             onChange={() => setAvailability(option.id)}
           />
         ))}
@@ -409,7 +410,7 @@ function FilterControls({
             checked={useTag === tag}
             key={tag}
             label={tag}
-            name="use-filter"
+            name={`${groupId}-use-filter`}
             onChange={() => setUseTag(tag)}
           />
         ))}
@@ -420,7 +421,7 @@ function FilterControls({
             checked={priceRange === range.id}
             key={range.id}
             label={range.label}
-            name="price-filter"
+            name={`${groupId}-price-filter`}
             onChange={() => setPriceRange(range.id)}
           />
         ))}
@@ -499,7 +500,7 @@ function FilterChip({
   onClick: () => void;
 }) {
   return (
-    <button className={active ? "active" : undefined} type="button" onClick={onClick}>
+    <button className={active ? "active" : undefined} aria-pressed={active} type="button" onClick={onClick}>
       {children}
     </button>
   );

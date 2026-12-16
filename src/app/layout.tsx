@@ -4,6 +4,11 @@ import { OrderProvider } from "@/components/shop/OrderProvider";
 import { ShopProvider } from "@/components/shop/ShopProvider";
 import { getStorefrontCatalog } from "@/lib/repositories/catalogRepository";
 import "./globals.css";
+import "./glass.css";
+import "./glass-catalog.css";
+import "./glass-detail.css";
+import "./glass-info.css";
+import "./glass-commerce.css";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -27,14 +32,6 @@ export const metadata: Metadata = {
     description,
     url: "/",
     siteName: "Shop NeumoPractice",
-    images: [
-      {
-        url: "/opengraph-image.png",
-        width: 1200,
-        height: 630,
-        alt: "Shop NeumoPractice | Todo para respirar mejor.",
-      },
-    ],
     locale: "es_MX",
     type: "website",
   },
@@ -42,7 +39,6 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title,
     description,
-    images: ["/opengraph-image.png"],
   },
   icons: {
     icon: [
@@ -59,7 +55,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es-MX" className={`${inter.variable} antialiased`} data-scroll-behavior="smooth">
       <body>
-        <ShopProvider products={catalog.products} bundles={catalog.bundles}>
+        <ShopProvider
+          products={catalog.products}
+          bundles={catalog.bundles}
+          navigationCategories={catalog.categories.map(({ name, slug }) => ({ name, slug }))}
+        >
           <OrderProvider>{children}</OrderProvider>
         </ShopProvider>
       </body>

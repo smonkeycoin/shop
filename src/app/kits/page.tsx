@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata } from "next";
 import { BundleCard } from "@/components/shop/BundleCard";
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs";
@@ -20,12 +21,20 @@ export default async function KitsPage() {
           <div>
             <span className="catalog-eyebrow">KITS</span>
             <h1>Kits para hacerlo más simple</h1>
-            <p>Bundles conceptuales para agrupar productos frecuentes sin sustituir validación profesional.</p>
+            <p>
+              {catalog.bundles.length
+                ? "Bundles conceptuales para agrupar productos frecuentes sin sustituir validación profesional."
+                : "Por ahora no hay kits disponibles. Puedes consultar los productos individuales en el catálogo."}
+            </p>
           </div>
-          <div className="catalog-count">
-            <strong>{catalog.bundles.length}</strong>
-            <span>kits preparados</span>
-          </div>
+          {catalog.bundles.length ? (
+            <div className="catalog-count">
+              <strong>{catalog.bundles.length}</strong>
+              <span>kits preparados</span>
+            </div>
+          ) : (
+            <Link className="button-primary" href="/productos">Ver productos</Link>
+          )}
         </header>
         <div className="bundle-grid full">
           {catalog.bundles.map((bundle) => (

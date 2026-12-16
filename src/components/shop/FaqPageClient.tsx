@@ -61,7 +61,7 @@ export function FaqPageClient({ shippingSettings }: FaqPageClientProps) {
   }, [faqItems, query]);
 
   return (
-    <main className="public-polish-page faq-page">
+    <div className="public-polish-page faq-page">
       <section className="section-shell public-hero faq-hero">
         <p className="public-eyebrow">PREGUNTAS FRECUENTES</p>
         <h1>Lo importante, sin letra pequeña.</h1>
@@ -185,7 +185,7 @@ export function FaqPageClient({ shippingSettings }: FaqPageClientProps) {
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }
 

@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { Breadcrumbs } from "@/components/shop/Breadcrumbs";
+import { ProductImage } from "@/components/shop/ProductImage";
+import { getProductAsset } from "@/data/product-assets";
 import { ShopLayout } from "@/components/shop/ShopLayout";
 import { getStorefrontCatalog } from "@/lib/repositories/catalogRepository";
 
@@ -26,16 +28,31 @@ export default async function BrandsPage() {
           </div>
         </header>
         <div className="brand-directory-grid">
-          {publicBrands.map((brand) => (
-            <Link className="brand-directory-card" href={`/marcas/${brand.slug}`} key={brand.slug}>
-              <span className="brand-directory-wordmark">{brand.name}</span>
-              <p>{brand.description}</p>
-              <small>{catalog.products.filter((product) => product.brandSlug === brand.slug).length} productos</small>
-              <span className="directory-action">
-                Ver productos <ArrowRight size={15} aria-hidden="true" />
-              </span>
-            </Link>
-          ))}
+          {publicBrands.map((brand) => {
+            const products = catalog.products.filter((product) => product.brandSlug === brand.slug);
+            const photos = products
+              .map((product) => getProductAsset(product.id)?.localPath ?? product.images[0])
+              .filter(Boolean)
+              .slice(0, 3);
+
+            return (
+              <Link className="brand-directory-card" href={`/marcas/${brand.slug}`} key={brand.slug}>
+                <span className="brand-directory-wordmark">{brand.name}</span>
+                <p>{brand.description}</p>
+                <small>{products.length} productos</small>
+                <span className="directory-action">
+                  Ver productos <ArrowRight size={15} aria-hidden="true" />
+                </span>
+                {photos.length > 0 && (
+                  <span className="brand-samples" aria-hidden="true">
+                    {photos.map((src, index) => (
+                      <span key={index}><ProductImage src={src} alt="" sizes="(max-width: 680px) 28vw, 210px" /></span>
+                    ))}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
         </div>
       </section>
     </ShopLayout>

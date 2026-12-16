@@ -1,5 +1,5 @@
-/* The landing owns this palette. Catalog data, the cart and other pages keep their existing contracts. */
-.glass-home {
+/* Shared by public storefront routes. Admin screens keep their own styles. */
+.glass-shop {
   --neumo-navy: #092b60;
   --neumo-blue: #155eef;
   --neumo-light-blue: #eaf4ff;
@@ -11,6 +11,10 @@
   --glass-ink: #0b2059;
   --glass-link: #173aba;
   --glass-surface: linear-gradient(127deg, #ffffff85, #f1f7ff4a 56%, #ffffff70);
+  --glass-panel: linear-gradient(131deg, #ffffffed, #f6fbffe0 58%, #f5f3ffe3);
+  --glass-panel-shadow: inset 0 1px 2px white, 0 10px 28px #1a468614, 0 0 0 1px #154ea30d;
+  --glass-field: linear-gradient(120deg, #ffffffed, #f4f8ffea);
+  --glass-heading: linear-gradient(108deg, #184fa8, #6740d6 52%, #5428cd);
   --glass-edge: 1px solid #ffffffe6;
   --glass-shadow: inset 0 1px 3px #fff, 0 0 12px #f6ffffa8, 0 12px 32px #143c8214;
   --glass-card: linear-gradient(155deg, #eaf4ff58, #ffffffed 60%, #f7f9ff);
@@ -32,7 +36,7 @@
   background: var(--neumo-white);
 }
 
-.glass-home::before {
+.glass-shop::before {
   content: "";
   position: absolute;
   pointer-events: none;
@@ -53,39 +57,39 @@
     linear-gradient(112deg, #eff5ff, #e3efff 42%, #d2e6ff 67%, #efe9ff);
 }
 
-.glass-home .section-shell {
+.glass-shop .section-shell {
   width: min(var(--glass-max), 100% - 2 * var(--glass-gutter));
 }
 
-.glass-home :is(a, button, input, select):focus-visible {
+.glass-shop :is(a, button, input, select):focus-visible {
   outline: var(--glass-focus);
   outline-offset: 3px;
   scroll-margin-block: 130px;
 }
 
-.glass-home :is(.search-form input, .primary-nav, .cart-button, .mobile-menu-button,
+.glass-shop :is(.search-form input, .primary-nav, .cart-button, .mobile-menu-button,
   .pill, .button-secondary, .trust-bar, .trust-icon, .product-badges span) {
   border: var(--glass-edge);
   background: var(--glass-surface);
   box-shadow: var(--glass-shadow);
 }
 
-.glass-home :is(.button-primary, .add-button:enabled, .newsletter-form button, .newsletter-icon) {
+.glass-shop :is(.button-primary, .add-button:enabled, .newsletter-form button, .newsletter-icon) {
   background: var(--glass-button);
   border: 1px solid #ffffffa1;
   box-shadow: var(--glass-button-shadow);
   color: white;
 }
 
-.glass-home :is(.button-primary, .button-secondary, .add-button, .newsletter-form button,
+.glass-shop :is(.button-primary, .button-secondary, .add-button, .newsletter-form button,
   .header-action, .product-card, .category-card, .bundle-card, .icon-favorite, .brand-wordmark) {
   transition: transform var(--glass-speed), box-shadow var(--glass-speed), color var(--glass-speed);
 }
 
 /* Keep just the floating navigation pinned on desktop. */
-.glass-home .utility-bar { display: none; }
-.glass-home .site-header { display: contents; }
-.glass-home .header-main {
+.glass-shop .utility-bar { display: none; }
+.glass-shop .site-header { display: contents; }
+.glass-shop .header-main {
   position: relative;
   z-index: 42;
   grid-template-columns: 20% minmax(250px, 41%) 1fr;
@@ -94,14 +98,14 @@
   padding-block: 10px 19px;
 }
 
-.glass-home .header-main .brand-name { font-size: clamp(1.25rem, 1.56vw, 1.63rem); }
-.glass-home .header-main .brand-kicker { font-size: clamp(.96rem, 1.23vw, 1.25rem); }
-.glass-home .header-main :is(.brand-icon, .brand-mark-image) {
+.glass-shop .header-main .brand-name { font-size: clamp(1.25rem, 1.56vw, 1.63rem); }
+.glass-shop .header-main .brand-kicker { font-size: clamp(.96rem, 1.23vw, 1.25rem); }
+.glass-shop .header-main :is(.brand-icon, .brand-mark-image) {
   width: clamp(43px, 3.4vw, 56px);
   height: auto;
 }
 
-.glass-home .search-form input {
+.glass-shop .search-form input {
   height: clamp(48px, 3.55vw, 58px);
   background: var(--glass-input);
   border-radius: 24px;
@@ -110,13 +114,13 @@
   font-size: clamp(1rem, 1.21vw, 1.25rem);
 }
 
-.glass-home :is(.search-form, .newsletter-form) input::placeholder { color: #354f82; }
-.glass-home .search-form input:focus {
+.glass-shop :is(.search-form, .newsletter-form) input::placeholder { color: #354f82; }
+.glass-shop .search-form input:focus {
   border-color: var(--neumo-blue);
   box-shadow: 0 0 0 4px #155eef26, var(--glass-shadow);
 }
 
-.glass-home .search-button {
+.glass-shop .search-button {
   background: color-mix(in srgb, var(--neumo-purple) 18%, transparent);
   color: var(--glass-link);
   width: 46px;
@@ -125,8 +129,8 @@
   right: 12px;
 }
 
-.glass-home .header-actions { gap: clamp(12px, 1.65vw, 29px); }
-.glass-home .header-action {
+.glass-shop .header-actions { gap: clamp(12px, 1.65vw, 29px); }
+.glass-shop .header-action {
   gap: .55em;
   min-height: 44px;
   font-size: clamp(.9rem, 1.07vw, 1.09rem);
@@ -135,19 +139,19 @@
   white-space: nowrap;
 }
 
-.glass-home :is(.header-action, .search-button) svg { width: 22px; height: 22px; }
-.glass-home .cart-button { padding: 0 18px; border-radius: 24px; min-height: 48px; }
-.glass-home :is(.cart-badge, .mini-count) { background: var(--glass-button); color: white; }
-.glass-home .cart-badge { left: 36px; min-width: 21px; height: 21px; line-height: 18px; }
+.glass-shop :is(.header-action, .search-button) svg { width: 22px; height: 22px; }
+.glass-shop .cart-button { padding: 0 18px; border-radius: 24px; min-height: 48px; }
+.glass-shop :is(.cart-badge, .mini-count) { background: var(--glass-button); color: white; }
+.glass-shop .cart-badge { left: 36px; min-width: 21px; height: 21px; line-height: 18px; }
 
-.glass-home .nav-wrap {
+.glass-shop .nav-wrap {
   position: sticky;
   top: 6px;
   z-index: 40;
   border: 0;
 }
 
-.glass-home .primary-nav {
+.glass-shop .primary-nav {
   width: min(calc(var(--glass-max) + 48px), 97%);
   padding: 0 clamp(16px, 1.92vw, 32px);
   gap: clamp(16px, 2.38vw, 40px);
@@ -159,10 +163,10 @@
   letter-spacing: -.025em;
 }
 
-.glass-home .primary-nav a { height: 48px; }
-.glass-home .primary-nav a.active::after { display: none; }
-.glass-home .primary-nav a.active { color: var(--glass-ink); }
-.glass-home :is(.search-popover, .nav-options) {
+.glass-shop .primary-nav a { height: 48px; }
+.glass-shop .primary-nav a.active::after { display: none; }
+.glass-shop .primary-nav a.active { color: var(--glass-ink); }
+.glass-shop :is(.search-popover, .nav-options) {
   z-index: 2;
   border: var(--glass-edge);
   border-radius: 18px;
@@ -174,8 +178,8 @@
   overflow-wrap: anywhere;
 }
 
-.glass-home .nav-group { position: relative; display: flex; align-items: center; }
-.glass-home .nav-toggle {
+.glass-shop .nav-group { position: relative; display: flex; align-items: center; }
+.glass-shop .nav-toggle {
   display: grid;
   place-items: center;
   width: 26px;
@@ -184,15 +188,15 @@
   border-radius: 12px;
   cursor: pointer;
 }
-.glass-home .nav-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
-.glass-home .nav-options {
+.glass-shop .nav-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.glass-shop .nav-options {
   position: absolute;
   top: 100%;
   left: -12px;
   min-width: 245px;
   padding: 8px;
 }
-.glass-home .nav-options a {
+.glass-shop .nav-options a {
   display: flex;
   min-height: 44px;
   height: auto;
@@ -202,7 +206,7 @@
 }
 
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-home .primary-nav {
+  .glass-shop .primary-nav {
     background: var(--glass-nav);
     -webkit-backdrop-filter: blur(18px) saturate(135%);
     backdrop-filter: blur(18px) saturate(135%);
@@ -210,26 +214,26 @@
 }
 
 /* The photos retain their transparent margins and their intrinsic aspect ratios. */
-.glass-home .hero-section { background: none; padding: 12px 0 clamp(36px, 3.45vw, 58px); }
-.glass-home .hero-inner {
+.glass-shop .hero-section { background: none; padding: 12px 0 clamp(36px, 3.45vw, 58px); }
+.glass-shop .hero-inner {
   grid-template-columns: 45% 1fr;
   gap: 1.2%;
   min-height: 0;
 }
-.glass-home .hero-copy { padding: 0; }
-.glass-home :is(.hero-copy .pill, .product-badges span) {
+.glass-shop .hero-copy { padding: 0; }
+.glass-shop :is(.hero-copy .pill, .product-badges span) {
   background: var(--glass-badge);
   color: var(--glass-link);
   letter-spacing: -.02em;
   font-weight: 680;
 }
-.glass-home .hero-copy .pill {
+.glass-shop .hero-copy .pill {
   padding: .5em 1.12em;
   font-size: clamp(.82rem, 1vw, 1rem);
   margin-bottom: clamp(21px, 1.64vw, 31px);
 }
-.glass-home .pill svg { width: 1.25em; height: 1.25em; }
-.glass-home .hero-copy h1 {
+.glass-shop .pill svg { width: 1.25em; height: 1.25em; }
+.glass-shop .hero-copy h1 {
   max-width: none;
   color: var(--glass-ink);
   font-size: clamp(2.28rem, 3.65vw, 3.875rem);
@@ -237,21 +241,21 @@
   letter-spacing: -.016em;
   font-weight: 755;
 }
-.glass-home .hero-copy h1 span { display: block; }
-.glass-home .hero-copy h1 .hero-accent {
+.glass-shop .hero-copy h1 span { display: block; }
+.glass-shop .hero-copy h1 .hero-accent {
   width: fit-content;
   color: #4c36bf;
 }
 @supports (background-clip: text) {
-  .glass-home .hero-copy h1 .hero-accent {
-    background: linear-gradient(108deg, #184fa8, #6740d6 52%, #5428cd);
+  .glass-shop .hero-copy h1 .hero-accent {
+    background: var(--glass-heading);
     background-clip: text;
     color: transparent;
     padding-bottom: .14em;
     margin-bottom: -.14em;
   }
 }
-.glass-home .hero-copy p {
+.glass-shop .hero-copy p {
   margin-top: clamp(20px, 1.42vw, 28px);
   font-size: clamp(1rem, 1.34vw, 1.38rem);
   line-height: 1.27;
@@ -259,8 +263,8 @@
   color: #28447c;
   max-width: 27em;
 }
-.glass-home .hero-actions { gap: 14px; margin-top: clamp(22px, 1.65vw, 31px); }
-.glass-home .hero-actions a {
+.glass-shop .hero-actions { gap: 14px; margin-top: clamp(22px, 1.65vw, 31px); }
+.glass-shop .hero-actions a {
   padding: 0 1.5em;
   min-height: clamp(50px, 3.8vw, 64px);
   font-size: clamp(1rem, 1.23vw, 1.27rem);
@@ -268,8 +272,8 @@
   letter-spacing: -.024em;
   font-weight: 675;
 }
-.glass-home .button-secondary { color: var(--glass-ink); }
-.glass-home .hero-product-stage {
+.glass-shop .button-secondary { color: var(--glass-ink); }
+.glass-shop .hero-product-stage {
   width: 95%;
   min-height: 0;
   aspect-ratio: 760 / 376;
@@ -278,14 +282,14 @@
   transform: translateY(6%);
   isolation: isolate;
 }
-.glass-home .hero-product-stage::before {
+.glass-shop .hero-product-stage::before {
   content: "";
   position: absolute;
   inset: -12% 0;
   background: radial-gradient(ellipse, #f4fbffbc, transparent 65%);
   pointer-events: none;
 }
-.glass-home .hero-pedestal {
+.glass-shop .hero-pedestal {
   inset: 58% 0 auto;
   width: 100%;
   height: 38%;
@@ -294,7 +298,7 @@
   background: linear-gradient(96deg, #cddaff, #e7fbff 11%, #9bd4ff 15%, #82a9f8 35%, #f1f3ff 68%, #d2c7ff 83%, #f6fdff 94%, #c0c5ff);
   box-shadow: inset 0 -2px 4px #fff, inset 0 -9px 18px #ffffff63, 0 1px 9px #fff, 0 24px 48px #3a5cd847, 7px 33px 46px #885be22e;
 }
-.glass-home .hero-pedestal::before {
+.glass-shop .hero-pedestal::before {
   content: "";
   position: absolute;
   inset: -1px -1px 17%;
@@ -306,48 +310,48 @@
     linear-gradient(114deg, #d6eaff, #e8f6ff 31%, #cedcff 50%, #f3edff 75%, #d6dfff);
   box-shadow: inset 0 0 18px #fff, 0 3px 9px #fff8;
 }
-.glass-home .hero-product {
+.glass-shop .hero-product {
   inset: var(--y) auto auto var(--x);
   width: var(--w);
   height: auto;
   aspect-ratio: var(--ratio, 1);
   filter: drop-shadow(0 8px 9px #21377e24);
 }
-.glass-home .hero-product-vortex { --x: 12.6%; --y: 5.8%; --w: 72%; --ratio: 1652 / 824; }
-.glass-home .hero-product-aero { --x: 10.9%; --y: 37.3%; --w: 47.4%; --ratio: 622 / 346; }
-.glass-home .hero-product-neilmed { --x: 69.2%; --y: 41.2%; --w: 19.4%; z-index: 2; }
-.glass-home .hero-product-sterimar { display: block; --x: 77%; --y: 37.2%; --w: 20.7%; }
+.glass-shop .hero-product-vortex { --x: 12.6%; --y: 5.8%; --w: 72%; --ratio: 1652 / 824; }
+.glass-shop .hero-product-aero { --x: 10.9%; --y: 37.3%; --w: 47.4%; --ratio: 622 / 346; }
+.glass-shop .hero-product-neilmed { --x: 69.2%; --y: 41.2%; --w: 19.4%; z-index: 2; }
+.glass-shop .hero-product-sterimar { display: block; --x: 77%; --y: 37.2%; --w: 20.7%; }
 
-.glass-home .trust-bar {
+.glass-shop .trust-bar {
   --tile: clamp(48px, 4.15vw, 68px);
   margin-top: 0;
   border-radius: clamp(20px, 1.7vw, 28px);
   padding-block: clamp(12px, 1.1vw, 19px);
 }
-.glass-home .trust-item {
+.glass-shop .trust-item {
   grid-template-columns: var(--tile) 1fr;
   gap: clamp(10px, 1.12vw, 20px);
   padding: 6px clamp(12px, 1.55vw, 28px);
   min-height: clamp(78px, 5.75vw, 96px);
   border-color: #ffffffbf;
 }
-.glass-home .trust-item + .trust-item { border-color: #ffffffbf; }
-.glass-home .trust-icon {
+.glass-shop .trust-item + .trust-item { border-color: #ffffffbf; }
+.glass-shop .trust-icon {
   width: var(--tile);
   height: var(--tile);
   border-radius: 30%;
   color: var(--glass-link);
   background: linear-gradient(140deg, #ffffffa1, #b3e3ff75);
 }
-.glass-home .trust-item:nth-child(even) .trust-icon { background: linear-gradient(140deg, #ffffffad, #cabaff70); color: #4a35ca; }
-.glass-home .trust-icon svg { width: 53%; height: 53%; stroke-width: 1.85; }
-.glass-home .trust-item h3 {
+.glass-shop .trust-item:nth-child(even) .trust-icon { background: linear-gradient(140deg, #ffffffad, #cabaff70); color: #4a35ca; }
+.glass-shop .trust-icon svg { width: 53%; height: 53%; stroke-width: 1.85; }
+.glass-shop .trust-item h3 {
   color: var(--glass-ink);
   font-size: clamp(.95rem, 1.24vw, 1.3rem);
   line-height: 1.19;
   letter-spacing: -.033em;
 }
-.glass-home .trust-item p {
+.glass-shop .trust-item p {
   font-size: clamp(.84rem, 1.06vw, 1.1rem);
   color: #26417a;
   line-height: 1.3;
@@ -355,113 +359,113 @@
   letter-spacing: -.02em;
 }
 
-.glass-home :is(.products-section, .categories-section, .brands-section, .bundles-section, .newsletter-section) {
+.glass-shop :is(.products-section, .categories-section, .brands-section, .bundles-section, .newsletter-section) {
   padding-top: clamp(42px, 4.7vw, 78px);
 }
-.glass-home .section-heading-row { margin-bottom: clamp(18px, 2vw, 34px); align-items: baseline; }
-.glass-home .section-heading-row h2 {
+.glass-shop .section-heading-row { margin-bottom: clamp(18px, 2vw, 34px); align-items: baseline; }
+.glass-shop .section-heading-row h2 {
   font-size: clamp(1.65rem, 2.48vw, 2.6rem);
   line-height: 1.2;
   color: var(--glass-ink);
   letter-spacing: -.034em;
   font-weight: 760;
 }
-.glass-home .section-link {
+.glass-shop .section-link {
   color: var(--glass-link);
   font-size: clamp(.95rem, 1.22vw, 1.24rem);
   letter-spacing: -.025em;
   gap: .5em;
 }
-.glass-home :is(.button-primary, .section-link) svg { width: 1.12em; height: 1.12em; }
-.glass-home .products-grid {
+.glass-shop :is(.button-primary, .section-link) svg { width: 1.12em; height: 1.12em; }
+.glass-shop .products-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: clamp(14px, 1.5vw, 24px);
 }
-.glass-home :is(.product-card, .category-card, .bundle-card, .brand-panel, .newsletter-panel) {
+.glass-shop :is(.product-card, .category-card, .bundle-card, .brand-panel, .newsletter-panel) {
   border-radius: var(--glass-radius);
   border: var(--glass-edge);
   background: var(--glass-card);
-  box-shadow: inset 0 1px 2px #fff, 0 10px 28px #1a468614, 0 0 0 1px #154ea30d;
+  box-shadow: var(--glass-panel-shadow);
 }
-.glass-home .catalog-card-image {
+.glass-shop .catalog-card-image {
   background: none;
   min-height: clamp(195px, 16vw, 265px);
 }
-.glass-home .catalog-card-image img {
+.glass-shop .catalog-card-image img {
   padding: 34px 12% 16px;
   filter: drop-shadow(0 8px 13px #19377d11);
 }
-.glass-home .product-badges { inset: 13px 14px auto; gap: 7px; }
-.glass-home .product-badges span {
+.glass-shop .product-badges { inset: 13px 14px auto; gap: 7px; }
+.glass-shop .product-badges span {
   padding: 5px 12px;
   font-size: clamp(.72rem, .87vw, .91rem);
   box-shadow: inset 0 1px 3px white, 0 4px 10px #2456dc1a;
   background: linear-gradient(125deg, #fff, #e1eeff);
 }
-.glass-home .product-body { padding: 14px 20px; min-height: 0; }
-.glass-home .product-card h3 { font-size: clamp(1rem, 1.15vw, 1.2rem); color: var(--glass-ink); }
-.glass-home .product-price { color: var(--neumo-navy); font-size: 1.45rem; font-weight: 760; }
-.glass-home .product-subtitle, .glass-home .footer-column a,
-.glass-home .footer-brand p, .glass-home .footer-bottom { color: var(--neumo-muted); }
-.glass-home .catalog-card-actions { padding: 0 20px 20px; gap: 10px; }
-.glass-home .catalog-card:has(.catalog-card-link:focus-visible) { outline: var(--glass-focus); outline-offset: 3px; }
-.glass-home .icon-favorite { color: var(--glass-link); width: 44px; height: 44px; border-color: #c2d5fa; }
-.glass-home .icon-favorite[aria-pressed=true] { background: #e6e7ff; color: #562ec8; }
-.glass-home .compact-add { min-height: 44px; }
-.glass-home .category-grid { grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr)); }
-.glass-home .category-card { justify-items: center; }
-.glass-home .category-visual { color: var(--glass-link); }
-.glass-home .brand-panel { display: flex; flex-wrap: wrap; justify-content: space-evenly; }
-.glass-home .brand-wordmark { color: var(--neumo-navy); }
-.glass-home .newsletter-panel {
+.glass-shop .product-body { padding: 14px 20px; min-height: 0; }
+.glass-shop .product-card h3 { font-size: clamp(1rem, 1.15vw, 1.2rem); color: var(--glass-ink); }
+.glass-shop .product-price { color: var(--neumo-navy); font-size: 1.45rem; font-weight: 760; }
+.glass-shop .product-subtitle, .glass-shop .footer-column a,
+.glass-shop .footer-brand p, .glass-shop .footer-bottom { color: var(--neumo-muted); }
+.glass-shop .catalog-card-actions { grid-template-columns: auto minmax(0, 1fr); padding: 0 20px 20px; gap: 10px; }
+.glass-shop .catalog-card:has(.catalog-card-link:focus-visible) { outline: var(--glass-focus); outline-offset: 3px; }
+.glass-shop .icon-favorite { color: var(--glass-link); width: 44px; height: 44px; border-color: #c2d5fa; }
+.glass-shop .icon-favorite[aria-pressed=true] { background: #e6e7ff; color: #562ec8; }
+.glass-shop .compact-add { min-height: 44px; }
+.glass-shop .category-grid { grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr)); }
+.glass-shop .category-card { justify-items: center; }
+.glass-shop .category-visual { color: var(--glass-link); }
+.glass-shop .brand-panel { display: flex; flex-wrap: wrap; justify-content: space-evenly; }
+.glass-shop .brand-wordmark { color: var(--neumo-navy); }
+.glass-shop .newsletter-panel {
   background: var(--glass-surface), linear-gradient(118deg, #dbeeff, #eae6ff);
 }
-.glass-home .newsletter-form input { background: var(--glass-input); border: var(--glass-edge); }
-.glass-home .site-footer { border-color: #dae7fc; background: linear-gradient(#f4f8ff, #fff); }
-.glass-home .footer-column a:hover { color: var(--glass-link); text-decoration: underline; }
+.glass-shop .newsletter-form input { background: var(--glass-input); border: var(--glass-edge); }
+.glass-shop .site-footer { border-color: #dae7fc; background: linear-gradient(#f4f8ff, #fff); }
+.glass-shop .footer-column a:hover { color: var(--glass-link); text-decoration: underline; }
 
 @media (hover: hover) {
-  .glass-home :is(.product-card, .category-card, .bundle-card, .brand-wordmark):hover {
+  .glass-shop :is(.product-card, .category-card, .bundle-card, .brand-wordmark):hover {
     transform: translateY(-3px);
     box-shadow: var(--glass-hover);
   }
-  .glass-home :is(.hero-actions a, .add-button:enabled, .newsletter-form button, .icon-favorite, .cart-button):hover {
+  .glass-shop :is(.hero-actions a, .add-button:enabled, .newsletter-form button, .icon-favorite, .cart-button):hover {
     transform: translateY(-2px);
     box-shadow: inset 0 2px 8px #fff9, 0 10px 22px #2456dc47;
   }
-  .glass-home :is(.primary-nav a, .nav-toggle, .header-action, .section-link):hover { color: #4a2bc6; }
-  .glass-home :is(.nav-options a, .nav-toggle):hover { background: color-mix(in srgb, var(--neumo-cyan) 25%, white); }
+  .glass-shop :is(.primary-nav a, .nav-toggle, .header-action, .section-link):hover { color: #4a2bc6; }
+  .glass-shop :is(.nav-options a, .nav-toggle):hover { background: color-mix(in srgb, var(--neumo-cyan) 25%, white); }
 }
 
 @media (max-width: 1180px) {
-  .glass-home .header-main { grid-template-columns: 215px 1fr auto; }
-  .glass-home .header-actions { gap: 12px; }
-  .glass-home .primary-nav { justify-content: space-between; gap: 8px; font-size: .86rem; }
-  .glass-home .hero-inner { grid-template-columns: 46% 1fr; }
-  .glass-home .hero-actions a { padding: 0 1em; }
-  .glass-home .trust-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .glass-home .trust-item { padding-inline: 24px; }
-  .glass-home .catalog-card-actions { padding: 0 12px 14px; }
-  .glass-home .product-body { padding-inline: 13px; }
-  .glass-home .footer-main { gap: 24px; }
+  .glass-shop .header-main { grid-template-columns: 215px 1fr auto; }
+  .glass-shop .header-actions { gap: 12px; }
+  .glass-shop .primary-nav { justify-content: space-between; gap: 8px; font-size: .86rem; }
+  .glass-shop .hero-inner { grid-template-columns: 46% 1fr; }
+  .glass-shop .hero-actions a { padding: 0 1em; }
+  .glass-shop .trust-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glass-shop .trust-item { padding-inline: 24px; }
+  .glass-shop .catalog-card-actions { padding: 0 12px 14px; }
+  .glass-shop .product-body { padding-inline: 13px; }
+  .glass-shop .footer-main { gap: 24px; }
 }
 
 @media (max-width: 990px) {
-  .glass-home .header-main { grid-template-columns: 192px 1fr auto; }
-  .glass-home .header-main .brand-name { font-size: 1.15rem; }
-  .glass-home .header-action span:not(.cart-badge, .mini-count) { display: none; }
-  .glass-home .mini-count { position: absolute; top: -4px; right: -2px; }
-  .glass-home .header-action { justify-content: center; width: 42px; padding: 0; }
-  .glass-home .cart-badge { left: auto; right: -2px; }
-  .glass-home .hero-copy h1 { font-size: 3.95vw; }
-  .glass-home .hero-actions { gap: 8px; }
-  .glass-home .hero-actions a { font-size: .88rem; }
-  .glass-home .primary-nav { font-size: .82rem; }
-  .glass-home .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .glass-shop .header-main { grid-template-columns: 192px 1fr auto; }
+  .glass-shop .header-main .brand-name { font-size: 1.15rem; }
+  .glass-shop .header-action span:not(.cart-badge, .mini-count) { display: none; }
+  .glass-shop .mini-count { position: absolute; top: -4px; right: -2px; }
+  .glass-shop .header-action { justify-content: center; width: 42px; padding: 0; }
+  .glass-shop .cart-badge { left: auto; right: -2px; }
+  .glass-shop .hero-copy h1 { font-size: 3.95vw; }
+  .glass-shop .hero-actions { gap: 8px; }
+  .glass-shop .hero-actions a { font-size: .88rem; }
+  .glass-shop .primary-nav { font-size: .82rem; }
+  .glass-shop .products-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 900px) {
-  .glass-home .site-header {
+  .glass-shop .site-header {
     display: block;
     position: sticky;
     top: 0;
@@ -471,26 +475,26 @@
     box-shadow: 0 5px 16px #234d8612;
   }
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass-home .site-header {
+    .glass-shop .site-header {
       background: linear-gradient(175deg, #edf5ffbf, #e1ecffad);
       -webkit-backdrop-filter: blur(14px);
       backdrop-filter: blur(14px);
     }
   }
-  .glass-home .header-main {
+  .glass-shop .header-main {
     grid-template-columns: 1fr auto;
     gap: 6px;
     min-height: auto;
     padding: 8px 0 11px;
   }
-  .glass-home .header-action, .glass-home .mobile-menu-button { width: 40px; min-height: 40px; height: 40px; }
-  .glass-home .header-main .brand-lockup { gap: 6px; }
-  .glass-home .header-actions { gap: 5px; }
-  .glass-home .search-form { margin: 0; }
-  .glass-home .search-form input { height: 44px; padding-left: 17px; border-radius: 17px; }
-  .glass-home .search-button { right: 5px; height: 36px; width: 42px; }
-  .glass-home .nav-wrap { position: absolute; inset: 100% 0 auto; }
-  .glass-home .primary-nav {
+  .glass-shop .header-action, .glass-shop .mobile-menu-button { width: 40px; min-height: 40px; height: 40px; }
+  .glass-shop .header-main .brand-lockup { gap: 6px; }
+  .glass-shop .header-actions { gap: 5px; }
+  .glass-shop .search-form { margin: 0; }
+  .glass-shop .search-form input { height: 44px; padding-left: 17px; border-radius: 17px; }
+  .glass-shop .search-button { right: 5px; height: 36px; width: 42px; }
+  .glass-shop .nav-wrap { position: absolute; inset: 100% 0 auto; }
+  .glass-shop .primary-nav {
     padding: 10px 20px;
     overflow: auto;
     max-height: calc(100dvh - 130px);
@@ -502,69 +506,69 @@
     font-size: 1rem;
     gap: 0;
   }
-  .glass-home .nav-group { flex-wrap: wrap; justify-content: space-between; }
-  .glass-home .nav-toggle { width: 44px; background: var(--neumo-light-blue); margin: 0; }
-  .glass-home .primary-nav a { min-height: 44px; height: auto; flex: 1 0 auto; }
-  .glass-home .nav-options { position: static; width: 100%; box-shadow: none; background: var(--neumo-light-blue); }
-  .glass-home .hero-section { padding-block: 28px 32px; }
-  .glass-home .hero-inner { gap: 0; grid-template-columns: 47% 1fr; }
-  .glass-home .hero-copy .pill { font-size: .78rem; }
-  .glass-home .hero-actions a { font-size: .82rem; min-height: 46px; padding-inline: .88em; }
-  .glass-home .hero-copy p { font-size: .97rem; }
-  .glass-home .footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .glass-home .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glass-shop .nav-group { flex-wrap: wrap; justify-content: space-between; }
+  .glass-shop .nav-toggle { width: 44px; background: var(--neumo-light-blue); margin: 0; }
+  .glass-shop .primary-nav a { min-height: 44px; height: auto; flex: 1 0 auto; }
+  .glass-shop .nav-options { position: static; width: 100%; box-shadow: none; background: var(--neumo-light-blue); }
+  .glass-shop .hero-section { padding-block: 28px 32px; }
+  .glass-shop .hero-inner { gap: 0; grid-template-columns: 47% 1fr; }
+  .glass-shop .hero-copy .pill { font-size: .78rem; }
+  .glass-shop .hero-actions a { font-size: .82rem; min-height: 46px; padding-inline: .88em; }
+  .glass-shop .hero-copy p { font-size: .97rem; }
+  .glass-shop .footer-main { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glass-shop .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
-  .glass-home { --glass-sky: 1090px; --glass-radius: 17px; }
-  .glass-home::before { background-size: auto, 180% 100%, auto; background-position: center, 58% top, center; }
-  .glass-home .hero-inner { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; }
-  .glass-home .hero-copy { width: 100%; text-align: center; }
-  .glass-home .hero-copy h1 { font-size: clamp(1.75rem, 9.24vw, 3rem); line-height: 1.04; }
-  .glass-home .hero-copy h1 .hero-accent { margin-inline: auto; }
-  .glass-home .hero-copy p { margin: 14px auto 0; font-size: clamp(.91rem, 4vw, 1.05rem); line-height: 1.36; }
-  .glass-home .hero-copy .pill { font-size: clamp(.7rem, 3.2vw, .87rem); padding: 7px 10px; margin-bottom: 17px; gap: 6px; }
-  .glass-home .hero-actions { flex-direction: row; margin-top: 18px; flex-wrap: nowrap; justify-content: center; }
-  .glass-home .hero-actions a { width: auto; flex: 1 1 0; max-width: 215px; font-size: clamp(.75rem, 3.6vw, 1rem); padding: 0 5px; gap: 5px; }
-  .glass-home .hero-actions .button-secondary { flex-grow: 1.08; }
-  .glass-home .hero-product-stage { transform: none; margin: 0; justify-self: center; width: min(100%, 490px); }
-  .glass-home .hero-section { padding: 22px 0 20px; }
-  .glass-home .hero-pedestal { box-shadow: inset 0 -2px 4px #fffb, 0 4px 8px #fff9, 0 14px 22px #4751ba38; }
-  .glass-home .hero-pedestal::before { border-width: 1px; }
-  .glass-home .trust-bar { padding: 4px 0; --tile: 36px; }
-  .glass-home .trust-item { padding: 12px; min-height: 94px; gap: 9px; }
-  .glass-home .trust-item h3 { font-size: .85rem; }
-  .glass-home .trust-item p { font-size: .76rem; margin-top: 4px; }
-  .glass-home .section-heading-row { gap: 6px; align-items: flex-start; flex-direction: column; margin-bottom: 15px; }
-  .glass-home .section-heading-row h2 { font-size: 1.55rem; }
-  .glass-home .section-link { font-size: .89rem; min-height: 28px; }
-  .glass-home .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .glass-home .products-grid, .glass-home .category-grid { gap: 12px; }
-  .glass-home .catalog-card-image { min-height: clamp(140px, 39vw, 200px); }
-  .glass-home .catalog-card-image img { padding: 36px 10px 8px; }
-  .glass-home .product-badges { inset: 8px 6px auto; gap: 4px; }
-  .glass-home .product-badges span { padding: 4px 6px; font-size: .62rem; }
-  .glass-home .product-body { padding: 9px 11px; }
-  .glass-home .product-card h3 { font-size: .92rem; margin-top: 5px; overflow-wrap: anywhere; }
-  .glass-home .product-price { font-size: 1.12rem; }
-  .glass-home .product-subtitle { font-size: .8rem; line-height: 1.3; }
-  .glass-home .catalog-card.compact .catalog-card-actions { grid-template-columns: auto minmax(0, 1fr); padding: 0 9px 11px; gap: 6px; }
-  .glass-home .icon-favorite { width: 36px; height: 40px; }
-  .glass-home .compact-add { min-width: 0; min-height: 40px; padding: 0 4px; font-size: .8rem; gap: 5px; width: 100%; }
-  .glass-home .newsletter-panel { padding: 18px; }
-  .glass-home .footer-main { grid-template-columns: 1fr; }
-  .glass-home .site-footer { margin-top: 40px; }
+  .glass-shop { --glass-sky: 1090px; --glass-radius: 17px; }
+  .glass-shop::before { background-size: auto, 180% 100%, auto; background-position: center, 58% top, center; }
+  .glass-shop .hero-inner { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; }
+  .glass-shop .hero-copy { width: 100%; text-align: center; }
+  .glass-shop .hero-copy h1 { font-size: clamp(1.75rem, 9.24vw, 3rem); line-height: 1.04; }
+  .glass-shop .hero-copy h1 .hero-accent { margin-inline: auto; }
+  .glass-shop .hero-copy p { margin: 14px auto 0; font-size: clamp(.91rem, 4vw, 1.05rem); line-height: 1.36; }
+  .glass-shop .hero-copy .pill { font-size: clamp(.7rem, 3.2vw, .87rem); padding: 7px 10px; margin-bottom: 17px; gap: 6px; }
+  .glass-shop .hero-actions { flex-direction: row; margin-top: 18px; flex-wrap: nowrap; justify-content: center; }
+  .glass-shop .hero-actions a { width: auto; flex: 1 1 0; max-width: 215px; font-size: clamp(.75rem, 3.6vw, 1rem); padding: 0 5px; gap: 5px; }
+  .glass-shop .hero-actions .button-secondary { flex-grow: 1.08; }
+  .glass-shop .hero-product-stage { transform: none; margin: 0; justify-self: center; width: min(100%, 490px); }
+  .glass-shop .hero-section { padding: 22px 0 20px; }
+  .glass-shop .hero-pedestal { box-shadow: inset 0 -2px 4px #fffb, 0 4px 8px #fff9, 0 14px 22px #4751ba38; }
+  .glass-shop .hero-pedestal::before { border-width: 1px; }
+  .glass-shop .trust-bar { padding: 4px 0; --tile: 36px; }
+  .glass-shop .trust-item { padding: 12px; min-height: 94px; gap: 9px; }
+  .glass-shop .trust-item h3 { font-size: .85rem; }
+  .glass-shop .trust-item p { font-size: .76rem; margin-top: 4px; }
+  .glass-shop .section-heading-row { gap: 6px; align-items: flex-start; flex-direction: column; margin-bottom: 15px; }
+  .glass-shop .section-heading-row h2 { font-size: 1.55rem; }
+  .glass-shop .section-link { font-size: .89rem; min-height: 28px; }
+  .glass-shop .category-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glass-shop .products-grid, .glass-shop .category-grid { gap: 12px; }
+  .glass-shop .catalog-card-image { min-height: clamp(140px, 39vw, 200px); }
+  .glass-shop .catalog-card-image img { padding: 36px 10px 8px; }
+  .glass-shop .product-badges { inset: 8px 6px auto; gap: 4px; }
+  .glass-shop .product-badges span { padding: 4px 6px; font-size: .62rem; }
+  .glass-shop .product-body { padding: 9px 11px; }
+  .glass-shop .product-card h3 { font-size: .92rem; margin-top: 5px; overflow-wrap: anywhere; }
+  .glass-shop .product-price { font-size: 1.12rem; }
+  .glass-shop .product-subtitle { font-size: .8rem; line-height: 1.3; }
+  .glass-shop .catalog-card .catalog-card-actions { grid-template-columns: auto minmax(0, 1fr); padding: 0 9px 11px; gap: 6px; }
+  .glass-shop .icon-favorite { width: 36px; height: 40px; }
+  .glass-shop .compact-add { min-width: 0; min-height: 40px; padding: 0 4px; font-size: .8rem; gap: 5px; width: 100%; }
+  .glass-shop .newsletter-panel { padding: 18px; }
+  .glass-shop .footer-main { grid-template-columns: 1fr; }
+  .glass-shop .site-footer { margin-top: 40px; }
 }
 
 @media (max-width: 510px) {
-  .glass-home .header-main :is(.brand-icon, .brand-mark-image) { width: 9.1vw; }
-  .glass-home .header-main .brand-name { font-size: min(4.13vw, 1.14rem); }
-  .glass-home .header-main .brand-kicker { font-size: min(3.52vw, .9rem); }
-  .glass-home .header-action, .glass-home .mobile-menu-button { width: clamp(32px, 9.9vw, 40px); }
-  .glass-home .header-actions { gap: 3px; }
-  .glass-home .header-action svg { width: 19px; height: 19px; }
-  .glass-home .cart-badge { left: auto; right: -2px; top: -6px; }
-  .glass-home .trust-item {
+  .glass-shop .header-main :is(.brand-icon, .brand-mark-image) { width: 9.1vw; }
+  .glass-shop .header-main .brand-name { font-size: min(4.13vw, 1.14rem); }
+  .glass-shop .header-main .brand-kicker { font-size: min(3.52vw, .9rem); }
+  .glass-shop .header-action, .glass-shop .mobile-menu-button { width: clamp(32px, 9.9vw, 40px); }
+  .glass-shop .header-actions { gap: 3px; }
+  .glass-shop .header-action svg { width: 19px; height: 19px; }
+  .glass-shop .cart-badge { left: auto; right: -2px; top: -6px; }
+  .glass-shop .trust-item {
     grid-template-columns: 1fr;
     align-content: start;
     justify-items: center;
@@ -572,17 +576,17 @@
     padding: 12px 6px;
     gap: 8px;
   }
-  .glass-home .trust-item h3 { text-wrap: balance; }
-  .glass-home .trust-item p { text-wrap: balance; }
-  .glass-home .trust-item:nth-child(odd) { border-left: 0; }
-  .glass-home .newsletter-copy h2 { font-size: 1.25rem; }
+  .glass-shop .trust-item h3 { text-wrap: balance; }
+  .glass-shop .trust-item p { text-wrap: balance; }
+  .glass-shop .trust-item:nth-child(odd) { border-left: 0; }
+  .glass-shop .newsletter-copy h2 { font-size: 1.25rem; }
 }
 
 @media (max-width: 370px) {
-  .glass-home { --glass-gutter: 10px; }
-  .glass-home .compact-add svg { display: none; }
-  .glass-home .product-badges span { padding: 4px 5px; }
-  .glass-home .header-main .brand-lockup { gap: 3px; }
+  .glass-shop { --glass-gutter: 10px; }
+  .glass-shop .compact-add svg { display: none; }
+  .glass-shop .product-badges span { padding: 4px 5px; }
+  .glass-shop .header-main .brand-lockup { gap: 3px; }
 }
 
 @media (prefers-reduced-motion: no-preference) and (min-width: 901px) and (hover: hover) {
@@ -602,18 +606,18 @@
 @keyframes glass-drift { to { transform: translateY(14px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  html:has(.glass-home) { scroll-behavior: auto; }
-  .glass-home *, .glass-home *::before, .glass-home *::after {
+  html:has(.glass-shop) { scroll-behavior: auto; }
+  .glass-shop *, .glass-shop *::before, .glass-shop *::after {
     animation: none !important;
     transition: none !important;
   }
-  .glass-home :is(a, button, .product-card, .category-card, .bundle-card):hover,
-  .glass-home .product-card:hover img { transform: none; }
+  .glass-shop :is(a, button, .product-card, .category-card, .bundle-card):hover,
+  .glass-shop .product-card:hover img { transform: none; }
 }
 @media (forced-colors: active) {
-  .glass-home .hero-copy h1 .hero-accent { color: CanvasText; }
+  .glass-shop .hero-copy h1 .hero-accent { color: CanvasText; }
 }
 
-.glass-home .cart-layer:not(.open) { visibility: hidden; transition: visibility 0s 220ms; }
-.glass-home .nav-options[hidden] { display: none; }
-.glass-home .section-link:focus-visible { border-radius: 6px; }
+.glass-shop .cart-layer:not(.open) { visibility: hidden; transition: visibility 0s 220ms; }
+.glass-shop .nav-options[hidden] { display: none; }
+.glass-shop .section-link:focus-visible { border-radius: 6px; }

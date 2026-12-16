@@ -36,7 +36,10 @@ type AddBundleInput = {
   quantity?: number;
 };
 
+type NavigationCategory = { name: string; slug: string };
+
 type ShopContextValue = {
+  navigationCategories: NavigationCategory[];
   cartItems: CartItem[];
   cartCount: number;
   catalogBundles: Bundle[];
@@ -67,10 +70,12 @@ const ShopContext = createContext<ShopContextValue | null>(null);
 
 export function ShopProvider({
   bundles = [],
+  navigationCategories,
   children,
   products = [],
 }: {
   bundles?: Bundle[];
+  navigationCategories: NavigationCategory[];
   children: ReactNode;
   products?: Product[];
 }) {
@@ -276,6 +281,7 @@ export function ShopProvider({
     () => ({
       cartItems,
       cartCount,
+      navigationCategories,
       catalogBundles: bundles,
       catalogProducts: products,
       subtotal,
@@ -305,6 +311,7 @@ export function ShopProvider({
       favoriteIds,
       isCartOpen,
       isFavorite,
+      navigationCategories,
       openCart,
       products,
       removeItem,

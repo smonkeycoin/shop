@@ -144,7 +144,7 @@ export default async function CatchAllPage({ params }: CatchAllPageProps) {
 function AboutPage() {
   return (
     <ShopLayout>
-      <main className="public-polish-page about-page">
+      <div className="public-polish-page about-page">
         <section className="section-shell public-hero about-hero">
           <div className="public-hero-copy">
             <p className="public-eyebrow">NOSOTROS</p>
@@ -287,7 +287,7 @@ function AboutPage() {
             </Link>
           </div>
         </section>
-      </main>
+      </div>
     </ShopLayout>
   );
 }
@@ -306,7 +306,7 @@ function ContactPage({
 
   return (
     <ShopLayout>
-      <main className="public-polish-page contact-page">
+      <div className="public-polish-page contact-page">
         <section className="section-shell public-hero contact-hero">
           <p className="public-eyebrow">CONTACTO</p>
           <h1>Estamos para ayudarte.</h1>
@@ -364,7 +364,7 @@ function ContactPage({
             un formulario de contacto funcional.
           </p>
         </section>
-      </main>
+      </div>
     </ShopLayout>
   );
 }

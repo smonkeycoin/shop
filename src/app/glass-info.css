@@ -1,0 +1,207 @@
+/* Customer information, support and legal pages share the storefront sky. */
+.glass-shop .public-polish-page {
+  background: none;
+  --np-navy: var(--glass-ink);
+  --np-blue: var(--glass-link);
+  --np-muted: #385378;
+}
+
+.glass-shop .public-hero { padding-block: clamp(30px, 4vw, 64px) clamp(26px, 3vw, 48px); }
+.glass-shop :is(.contact-hero, .shipping-hero, .faq-hero) {
+  max-width: none;
+  text-align: center;
+}
+.glass-shop .public-hero:not(.about-hero) > :is(h1, p, form) { margin-inline: auto; }
+.glass-shop .public-hero:not(.about-hero) h1 { max-width: 20em; }
+.glass-shop :is(.public-hero, .placeholder-card, .not-found-page) h1 {
+  color: var(--glass-ink);
+  line-height: 1.08;
+  letter-spacing: -.04em;
+  text-wrap: balance;
+}
+.glass-shop .public-hero h1 { font-size: clamp(2rem, 3.75vw, 3.75rem); }
+.glass-shop .public-polish-page :is(h2, h3) { letter-spacing: -.025em; }
+.glass-shop .public-polish-page p.public-eyebrow {
+  margin: 0 0 12px;
+  color: var(--glass-link);
+  line-height: 1.4;
+}
+.glass-shop .public-hero .public-eyebrow {
+  display: inline-flex;
+  border: var(--glass-edge);
+  border-radius: 999px;
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+  padding: 7px 15px;
+  margin-bottom: 18px;
+}
+.glass-shop .public-hero p:not(.public-eyebrow) {
+  margin-top: 18px;
+  color: #253f72;
+  line-height: 1.55;
+  font-size: clamp(1rem, 1.28vw, 1.2rem);
+  text-wrap: pretty;
+}
+
+.glass-shop :is(.purpose-card, .local-national-card, .contact-method-card, .contact-note-panel,
+  .customer-trust-strip, .about-trust-strip, .delivery-option-card, .shipping-explainer-card,
+  .purchase-timeline article, .cancun-map-section, .faq-accordion, .faq-empty-state,
+  .ecosystem-band, .public-final-cta, .placeholder-card, .not-found-page .checkout-card) {
+  min-width: 0;
+  border: var(--glass-edge);
+  border-radius: var(--glass-radius);
+  background: var(--glass-panel);
+  box-shadow: var(--glass-panel-shadow);
+  overflow-wrap: anywhere;
+}
+.glass-shop :is(.ecosystem-band, .cancun-map-section, .contact-note-panel, .public-final-cta) {
+  background: var(--glass-surface), linear-gradient(120deg, #dbedff, #f4fbff 50%, #e7e2ff);
+}
+.glass-shop .public-final-cta .public-actions { margin: 0; }
+.glass-shop .contact-method-card { grid-template-rows: auto auto 1fr auto; }
+.glass-shop .contact-method-card .button-primary {
+  min-width: 0;
+  max-width: 100%;
+  padding-block: 10px;
+  text-align: center;
+}
+.glass-shop :is(.contact-coming-soon, .delivery-pill-row span, .free-shipping-example strong,
+  .rate-example-grid div, .delivery-times-grid div) {
+  border-color: #d2e2fa;
+  background: var(--glass-badge);
+}
+.glass-shop :is(.delivery-option-icon, .contact-card-icon, .purpose-card > svg,
+  .customer-trust-strip svg, .about-trust-strip svg, .not-found-page .checkout-icon) {
+  border: var(--glass-edge);
+  background: linear-gradient(145deg, #fff, #c9e7ff);
+  box-shadow: var(--glass-shadow);
+  color: var(--glass-link);
+}
+.glass-shop :is(.purpose-card, .customer-trust-strip article, .about-trust-strip article) > svg {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  padding: 10px;
+}
+.glass-shop .public-polish-page article:nth-child(even) > :is(.contact-card-icon, .delivery-option-icon, svg) {
+  background: linear-gradient(140deg, #fff, #e2deff);
+  color: #4c36bf;
+}
+.glass-shop :is(.customer-trust-strip, .about-trust-strip) {
+  gap: 1px;
+  padding: 10px;
+  background: var(--glass-nav);
+}
+.glass-shop .about-trust-strip { margin-top: 28px; }
+.glass-shop :is(.customer-trust-strip, .about-trust-strip) article {
+  align-items: center;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  padding: 12px;
+}
+.glass-shop :is(.customer-trust-strip, .about-trust-strip) article + article {
+  border-inline-start: var(--glass-edge);
+}
+
+.glass-shop .about-product-visual {
+  border: var(--glass-edge);
+  border-radius: calc(var(--glass-radius) + 6px);
+  background: var(--glass-surface);
+  box-shadow: var(--glass-shadow);
+}
+.glass-shop .about-product-visual::after {
+  inset: auto 7% 72px;
+  height: 19%;
+  filter: none;
+  border: 2px solid #fffffff2;
+  background: radial-gradient(ellipse, #96afe8, #e9f4ff 60%, #f6f6ff);
+  box-shadow: 0 9px 0 #ffffff9e, 0 18px 34px #4751ba40;
+}
+.glass-shop .about-product-main {
+  inset: auto 0 94px;
+  margin-inline: auto;
+  width: min(80%, 420px);
+  aspect-ratio: 1258 / 577;
+}
+.glass-shop .about-product-small {
+  width: clamp(86px, 24%, 136px);
+  aspect-ratio: 1.7;
+  border: var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
+}
+.glass-shop .about-product-small img { filter: none; }
+.glass-shop .about-visual-note {
+  border: var(--glass-edge);
+  background: var(--glass-popover);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: none;
+}
+.glass-shop .delivery-option-card.featured {
+  background: var(--glass-panel), linear-gradient(130deg, #d1eeff, #f6f7ff);
+}
+.glass-shop .delivery-option-card .public-eyebrow { margin-bottom: 0; }
+.glass-shop :is(.purchase-timeline, .map-step-list) span {
+  background: var(--glass-button);
+  color: white;
+}
+.glass-shop .delivery-aftercare-grid { padding-top: 28px; padding-bottom: 0; }
+
+.glass-shop .faq-search {
+  background: var(--glass-field);
+  border: var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+.glass-shop .faq-search input::placeholder { color: #43587a; }
+.glass-shop .faq-content { grid-template-columns: minmax(0, 980px); }
+.glass-shop .faq-category-nav { padding: 7px 6px 15px; margin: 0; }
+.glass-shop .faq-category-nav a {
+  background: var(--glass-badge);
+  border: var(--glass-edge);
+  box-shadow: var(--glass-panel-shadow);
+}
+.glass-shop .faq-category-nav a:is(:hover, :focus-visible) {
+  background: var(--glass-button);
+  color: white;
+}
+.glass-shop .faq-category-section { scroll-margin-top: 130px; }
+.glass-shop .faq-accordion button { border-radius: var(--glass-radius); }
+.glass-shop .faq-accordion.open {
+  border-color: #c4d4f6;
+  background: var(--glass-popover);
+}
+.glass-shop .faq-accordion button:is(:hover, [aria-expanded="true"]) { color: var(--glass-link); }
+.glass-shop .faq-accordion button svg { transition-duration: 220ms; }
+.glass-shop :is(.placeholder-content, .not-found-page) {
+  min-height: clamp(400px, 60svh, 720px);
+  padding-block: 40px;
+}
+.glass-shop :is(.placeholder-card, .not-found-page .checkout-card) {
+  text-align: center;
+  padding: clamp(22px, 4vw, 54px);
+}
+.glass-shop :is(.placeholder-card, .not-found-page) p {
+  color: #385378;
+  margin: 18px 0 26px;
+}
+.glass-shop .not-found-page .checkout-icon svg { position: static; }
+
+@media (min-width: 561px) and (max-width: 1120px) {
+  .glass-shop :is(.customer-trust-strip, .purchase-timeline) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .glass-shop .customer-trust-strip article:nth-child(odd) { border-inline-start: none; }
+}
+@media (max-width: 900px) {
+  .glass-shop .about-product-main { max-height: 47%; }
+  .glass-shop .about-product-small { top: 14px; left: 14px; width: 100px; }
+  .glass-shop .about-trust-strip article + article { border-inline-start: none; border-top: var(--glass-edge); }
+  .glass-shop .about-hero .public-hero-copy { text-align: center; }
+  .glass-shop .about-hero .public-hero-copy :is(h1, p) { margin-inline: auto; }
+}
+@media (max-width: 560px) {
+  .glass-shop .customer-trust-strip article + article { border-inline-start: none; border-top: var(--glass-edge); }
+  .glass-shop .placeholder-card h1 { font-size: clamp(1.65rem, 8vw, 2rem); }
+  .glass-shop .not-found-actions a { width: 100%; }
+}

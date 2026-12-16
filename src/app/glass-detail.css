@@ -1,0 +1,207 @@
+/* Product and kit details share the same gallery, purchase and directory surfaces. */
+.glass-shop :is(.pdp-main-image, .pdp-info, .bundle-detail-image, .bundle-detail-info,
+  .directory-card, .brand-directory-card, .pdp-accordion) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border: var(--glass-edge);
+  border-radius: var(--glass-radius);
+  background: var(--glass-panel);
+  box-shadow: var(--glass-panel-shadow);
+}
+
+.glass-shop :is(.pdp-layout, .bundle-detail-layout, .directory-grid, .brand-directory-grid, .bundle-grid) {
+  gap: clamp(16px, 1.6vw, 26px);
+}
+
+/* Keep photographs on a white surface without tinting or blurring them. */
+.glass-shop :is(.pdp-main-image, .bundle-detail-image) {
+  background: radial-gradient(ellipse at center, white 56%, #f7fbff 80%, #edf2ffed);
+  box-shadow: inset 0 0 24px #fff, var(--glass-panel-shadow);
+}
+.glass-shop .pdp-gallery { min-width: 0; }
+.glass-shop .pdp-main-image {
+  width: 100%;
+  aspect-ratio: 6 / 5;
+  max-height: 660px;
+}
+.glass-shop .pdp-main-image img { padding: clamp(20px, 3vw, 48px); }
+.glass-shop .pdp-main-image .image-placeholder { height: 100%; align-content: center; }
+.glass-shop .pdp-thumbnails { flex-wrap: wrap; }
+.glass-shop .pdp-thumbnails button {
+  width: clamp(60px, 7vw, 82px);
+  height: auto;
+  aspect-ratio: 1;
+  border: var(--glass-edge);
+  box-shadow: var(--glass-panel-shadow);
+}
+.glass-shop .pdp-thumbnails button.active {
+  border-color: var(--glass-link);
+  box-shadow: 0 0 0 3px #2456dc29;
+}
+
+.glass-shop :is(.pdp-info, .bundle-detail-info) { padding: clamp(18px, 2.2vw, 36px); }
+.glass-shop .pdp-info { top: 92px; }
+.glass-shop :is(.pdp-info, .bundle-detail-info) h1 {
+  margin-block: 10px 14px;
+  color: var(--glass-ink);
+  font-size: clamp(1.7rem, 3.1vw, 3.1rem);
+  line-height: 1.08;
+  font-weight: 765;
+  letter-spacing: -.038em;
+  text-wrap: balance;
+}
+.glass-shop :is(.pdp-brand, .pdp-trust-list svg, .pdp-list svg) { color: var(--glass-link); }
+.glass-shop :is(.pdp-badges span, .bundle-image > span, .bundle-detail-info .pill) {
+  border: var(--glass-edge);
+  background: var(--glass-badge);
+  color: var(--glass-link);
+  box-shadow: inset 0 1px 3px white, 0 4px 12px #2456dc12;
+}
+.glass-shop :is(.pdp-badges:not(:empty), .bundle-detail-info > p) { margin-bottom: 14px; }
+.glass-shop :is(.pdp-short-description, .bundle-detail-info p, .pdp-trust-list,
+  .directory-card-content p, .brand-directory-card p, .bundle-copy p) { color: #314c76; }
+.glass-shop .pdp-price { margin-block: 16px 0; }
+.glass-shop .pdp-price strong {
+  color: var(--neumo-navy);
+  font-size: clamp(1.55rem, 2.2vw, 2.15rem);
+  line-height: 1.18;
+  letter-spacing: -.035em;
+  font-weight: 775;
+}
+.glass-shop .pdp-stock { margin-block: 12px 0; padding: 7px 12px; }
+.glass-shop .variant-selector { min-width: 0; margin-top: 18px; padding: 0; border: 0; }
+.glass-shop .variant-selector button,
+.glass-shop .pdp-purchase-row .quantity-stepper {
+  min-height: 44px;
+  border: 1px solid #b8cff0;
+  background: var(--glass-field);
+  color: var(--glass-ink);
+}
+.glass-shop .variant-selector button.active {
+  color: var(--glass-link);
+  border-color: var(--neumo-blue);
+  background: linear-gradient(120deg, #e5f5ff, #e9e5ff);
+}
+.glass-shop .variant-selector p { margin-top: 10px; }
+.glass-shop .pdp-purchase-row { align-items: center; }
+.glass-shop .pdp-purchase-row .quantity-stepper button:focus-visible { outline-offset: -3px; }
+.glass-shop .pdp-trust-list {
+  padding-top: 16px;
+  border-top: 1px solid #c1d5f4a6;
+}
+
+.glass-shop .pdp-accordions { max-width: none; align-items: start; gap: 14px; }
+.glass-shop .pdp-accordion { border-radius: 16px; background: var(--glass-card); }
+.glass-shop .pdp-accordion summary {
+  color: var(--glass-ink);
+  border-radius: inherit;
+  scroll-margin-top: 130px;
+}
+.glass-shop .pdp-accordion summary:focus-visible { outline: var(--glass-focus); }
+.glass-shop .pdp-accordion summary svg { color: var(--glass-link); transition: transform var(--glass-speed); }
+.glass-shop .pdp-accordion[open] summary svg { transform: rotate(180deg); }
+.glass-shop .pdp-accordion > div { color: #314c76; }
+.glass-shop .product-details-list div { grid-template-columns: minmax(0, 32%) minmax(0, 1fr); }
+
+/* Brand and category directories. */
+.glass-shop .brand-samples { display: flex; gap: 12px; }
+.glass-shop .brand-samples > span {
+  position: relative;
+  flex: 1;
+  max-width: 210px;
+  aspect-ratio: 1;
+  background: white;
+  border: var(--glass-edge);
+  border-radius: 16px;
+  box-shadow: var(--glass-panel-shadow);
+  overflow: hidden;
+}
+.glass-shop .brand-samples img { object-fit: contain; padding: 8%; }
+@media (min-width: 780px) {
+  .glass-shop .brand-directory-card:only-child:has(.brand-samples) {
+    grid-template-columns: 2fr 3fr;
+    align-items: center;
+    padding: clamp(24px, 2.6vw, 42px);
+    column-gap: 32px;
+  }
+  .glass-shop .brand-directory-card:only-child .brand-samples {
+    grid-area: 1 / 2 / 5 / 3;
+    justify-content: end;
+    gap: clamp(12px, 1.5vw, 24px);
+  }
+  .glass-shop .brand-directory-card:only-child .brand-directory-wordmark { font-size: 2rem; }
+}
+.glass-shop .directory-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(360px, 30%)), 1fr)); }
+.glass-shop .brand-directory-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.glass-shop .directory-card {
+  grid-template-columns: 35% minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 1.2vw, 20px);
+  padding: clamp(12px, 1.3vw, 22px);
+}
+.glass-shop .directory-image {
+  background: var(--glass-surface);
+  border: var(--glass-edge);
+  box-shadow: inset 0 1px 4px white;
+}
+.glass-shop .directory-image .category-composition { position: absolute; inset: 0; }
+.glass-shop .directory-image img { padding: 0; }
+.glass-shop .directory-image .category-pending { border: 0; background: transparent; color: var(--glass-link); }
+.glass-shop .directory-image .category-pending svg { width: 35px; height: 35px; opacity: 1; }
+.glass-shop :is(.directory-card-content, .brand-directory-card) { display: grid; gap: 10px; }
+.glass-shop :is(.directory-card-content strong, .brand-directory-wordmark, .bundle-copy h3) {
+  color: var(--glass-ink);
+  font-size: clamp(1.1rem, 1.33vw, 1.4rem);
+  line-height: 1.2;
+  letter-spacing: -.024em;
+  font-weight: 755;
+}
+.glass-shop :is(.directory-card-content, .brand-directory-card) small { color: var(--neumo-muted); }
+.glass-shop .directory-action { margin-top: 4px; color: var(--glass-link); }
+.glass-shop .directory-action svg { transition: transform var(--glass-speed); }
+
+.glass-shop .bundle-card { grid-template-rows: 1fr auto; overflow-wrap: anywhere; }
+.glass-shop .bundle-image { background: radial-gradient(white, #eaf5ff88); }
+.glass-shop .bundle-image > span { max-width: calc(100% - 24px); z-index: 4; }
+.glass-shop .bundle-detail-stack > span:nth-child(5) {
+  top: 12%;
+  left: 8%;
+  width: 30%;
+  height: 38%;
+}
+.glass-shop :is(.bundle-detail-stack, .bundle-product-stack) > .bundle-abstract-visual:only-child {
+  inset: 0;
+  margin: auto;
+  width: auto;
+  height: 62%;
+  aspect-ratio: 1;
+  color: var(--glass-link);
+}
+.glass-shop .bundle-copy strong { color: var(--neumo-navy); font-size: 1.35rem; }
+.glass-shop .bundle-card:has(.bundle-card-main:focus-visible) { outline: var(--glass-focus); outline-offset: 3px; }
+
+@media (hover: hover) {
+  .glass-shop :is(.directory-card, .brand-directory-card):hover { box-shadow: var(--glass-hover); }
+  .glass-shop :is(.directory-card, .brand-directory-card):hover .directory-action svg { transform: translateX(3px); }
+  .glass-shop :is(.variant-selector, .pdp-thumbnails) button:enabled:hover { border-color: var(--neumo-blue); }
+  .glass-shop .pdp-brand:hover { text-decoration: underline; }
+}
+@media (min-width: 901px) {
+  .glass-shop :is(.pdp-layout, .bundle-detail-layout) { grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); }
+  .glass-shop .pdp-accordions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .glass-shop :is(.pdp-layout, .bundle-detail-layout) { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
+  .glass-shop .pdp-main-image { max-height: 380px; }
+  .glass-shop .bundle-card-main { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 620px) {
+  .glass-shop :is(.bundle-grid, .bundle-grid.full) { grid-template-columns: minmax(0, 1fr); }
+  .glass-shop .bundle-actions { grid-template-columns: 1fr auto; }
+  .glass-shop .directory-image { min-height: 110px; }
+  .glass-shop .pdp-accordion :is(summary, summary + div) { padding: 15px; }
+}
+@media (max-width: 400px) {
+  .glass-shop .directory-card { grid-template-columns: minmax(0, 1fr); }
+  .glass-shop .pdp-secondary { padding-inline: 8px; font-size: .9rem; }
+}

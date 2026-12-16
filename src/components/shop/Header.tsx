@@ -28,10 +28,10 @@ import { ShopToast } from "./ShopToast";
 
 const navItems = [
   { label: "Inicio", href: "/" },
-  { label: "Productos", href: "/productos", dropdown: true },
+  { label: "Productos", href: "/productos" },
   { label: "Kits", href: "/kits" },
   { label: "Marcas", href: "/marcas" },
-  { label: "Categorías", href: "/categorias", dropdown: true },
+  { label: "Categorías", href: "/categorias" },
   { label: "Seguir pedido", href: "/seguimiento" },
   { label: "Profesionales de la salud", href: "/profesionales" },
   { label: "Nosotros", href: "/nosotros" },
@@ -41,24 +41,29 @@ const navItems = [
 // TODO: Replace public login destination when customer accounts are implemented.
 const publicLoginHref = "/admin/login";
 
-export type HomeNavigation = Record<string, { label: string; href: string }[]>;
-
 type HeaderProps = {
-  homeNavigation?: HomeNavigation;
   products?: Product[];
 };
 
-export function Header({ products, homeNavigation }: HeaderProps) {
+export function Header({ products }: HeaderProps) {
   const header = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [dropdown, setDropdown] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
-  const { cartCount, catalogProducts, favoriteIds, openCart } = useShop();
+  const { cartCount, catalogProducts, navigationCategories, favoriteIds, openCart } = useShop();
   const pathname = usePathname();
   const router = useRouter();
   const searchableProducts = products ?? catalogProducts;
+
+  const navigation = useMemo<Record<string, { label: string; href: string }[]>>(() => ({
+    "/productos": catalogProducts.slice(0, 8).map(({ name, slug }) => ({ label: name, href: `/productos/${slug}` })),
+    "/categorias": navigationCategories.map(({ name, slug }) => ({
+      label: name,
+      href: `/productos?categoria=${encodeURIComponent(slug)}#product-results`,
+    })),
+  }), [catalogProducts, navigationCategories]);
 
   const searchResults = useMemo(() => {
     if (query.trim().length < 2) {
@@ -271,18 +276,18 @@ export function Header({ products, homeNavigation }: HeaderProps) {
         <div className={`nav-wrap ${menuOpen ? "open" : ""}`}>
           <nav className="section-shell primary-nav" id="shop-navigation" aria-label="Navegación principal">
             {navItems.map((item) => {
-              const links = homeNavigation?.[item.href];
+              const links = navigation[item.href];
               const expanded = dropdown === item.href;
               const id = `nav-${item.href.slice(1)}`;
               const link = (
                 <Link
                   key={item.href}
                   className={isActive(item.href) ? "active" : undefined}
+                  aria-current={pathname === item.href ? "page" : undefined}
                   href={item.href}
                   onClick={closeMenus}
                 >
                   {item.label}
-                  {item.dropdown && !homeNavigation ? <ChevronDown size={15} aria-hidden="true" /> : null}
                 </Link>
               );
 

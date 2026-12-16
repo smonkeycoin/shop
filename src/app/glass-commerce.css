@@ -1,0 +1,156 @@
+/* Keep the drawer opaque over product photographs and readable on short screens. */
+.glass-shop .cart-layer .cart-backdrop { background: #081c514f; }
+.glass-shop .cart-drawer {
+  background:
+    linear-gradient(155deg, #e0edff, #e9ebff 26%, #f4f8ff 56%, #e5edff);
+  border-left: var(--glass-edge);
+  box-shadow: -16px 0 50px #122d6b36, inset 2px 0 5px #ffffffbf;
+  overscroll-behavior: contain;
+  overflow-y: auto;
+}
+.glass-shop .cart-drawer-header {
+  padding-top: max(20px, env(safe-area-inset-top));
+  border-bottom: var(--glass-edge);
+  background: var(--glass-surface);
+}
+.glass-shop .cart-drawer-header .icon-button,
+.glass-shop .empty-cart > svg,
+.glass-shop .checkout-empty .checkout-icon {
+  color: var(--glass-link);
+  background: var(--glass-badge);
+  border: var(--glass-edge);
+  box-shadow: var(--glass-shadow);
+}
+.glass-shop .empty-cart > svg { width: 72px; height: 72px; padding: 16px; border-radius: var(--glass-radius); }
+.glass-shop .cart-items {
+  flex: 1 0 190px;
+  align-content: start;
+  gap: 16px;
+  padding: 18px 14px;
+}
+.glass-shop :is(.cart-item, .checkout-empty .checkout-card, .checkout-step, .checkout-summary-card,
+  .order-success-hero, .order-card, .order-not-found, .lookup-panel) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  background: var(--glass-panel);
+  border: var(--glass-edge);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-panel-shadow);
+}
+.glass-shop .cart-item { padding: 12px; }
+.glass-shop :is(.cart-item-image, .checkout-summary-image, .order-item-image) {
+  background: var(--neumo-white);
+  box-shadow: 0 0 0 1px #16419312;
+}
+.glass-shop .cart-item .quantity-stepper {
+  width: fit-content;
+  height: 38px;
+  grid-template-columns: 36px minmax(30px, auto) 36px;
+  background: var(--glass-field);
+  border-color: #bcd1ef;
+  border-radius: 13px;
+}
+.glass-shop .cart-item .quantity-stepper button { color: var(--glass-link); }
+.glass-shop .cart-item .quantity-stepper button:focus-visible { outline-offset: -3px; }
+.glass-shop .cart-item .remove-item { width: 38px; height: 38px; color: #963043; }
+.glass-shop .cart-summary {
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+  background: var(--glass-panel);
+  border-top: var(--glass-edge);
+  box-shadow: 0 -6px 20px #14377c0a;
+}
+.glass-shop .cart-summary :is(div, p) { color: var(--neumo-muted); }
+.glass-shop .cart-summary div > :last-child:not(:only-child) { text-align: right; }
+.glass-shop .cart-summary .cart-total { font-weight: 720; color: var(--glass-ink); }
+.glass-shop .cart-layer.open ~ .shop-toast { visibility: hidden; }
+.glass-shop .shop-toast {
+  max-width: min(420px, 100% - 28px);
+  background: var(--glass-popover);
+  color: var(--glass-ink);
+  border: var(--glass-edge);
+  box-shadow: var(--glass-panel-shadow);
+}
+.glass-shop .shop-toast span { overflow-wrap: anywhere; }
+.glass-shop .shop-toast button { flex: none; color: var(--glass-link); }
+
+/* Payment controls and the map remain in their original containers. */
+.glass-shop :is(.checkout-page, .order-page, .lookup-page) {
+  max-width: 1320px;
+  --np-muted: var(--neumo-muted);
+}
+.glass-shop .checkout-empty .checkout-card { margin-inline: auto; gap: 12px; }
+.glass-shop .checkout-empty .checkout-card h1 { margin-top: 6px; }
+.glass-shop :is(.checkout-empty .checkout-card, .order-success-hero, .order-not-found, .lookup-panel) h1 {
+  color: var(--glass-ink);
+  font-weight: 760;
+  letter-spacing: -.038em;
+  line-height: 1.1;
+}
+.glass-shop :is(.cart-drawer-header, .checkout-step-heading, .checkout-summary-card, .order-card) h2 {
+  color: var(--glass-ink);
+  font-size: clamp(1.12rem, 1.4vw, 1.36rem);
+  font-weight: 740;
+  letter-spacing: -.028em;
+  line-height: 1.25;
+}
+.glass-shop :is(.checkout-step-heading span, .order-success-icon, .order-status-tracker li.active span) {
+  flex-shrink: 0;
+  color: white;
+  border: var(--glass-edge);
+  background: var(--glass-button);
+  box-shadow: var(--glass-button-shadow);
+}
+.glass-shop .checkout-summary-card { top: 90px; }
+.glass-shop :is(.checkout-flow, .checkout-grid, .checkout-field, .lookup-form, .lookup-form label,
+  .order-main-column, .order-side-column, .local-delivery-picker) { min-width: 0; }
+.glass-shop .checkout-field > span { flex-wrap: wrap; row-gap: 3px; }
+.glass-shop .checkout-field:has(.field-error) > :is(input, select, textarea) { border-color: #b03b55; }
+.glass-shop .checkout-check input { flex: none; width: 17px; height: 17px; accent-color: var(--neumo-blue); }
+.glass-shop .terms-check a { color: var(--glass-link); text-decoration: underline; text-underline-offset: 3px; }
+.glass-shop :is(.shipping-method-card, .secure-payment-panel, .local-delivery-picker, .free-shipping-box) {
+  border-color: #cbdcf8;
+  background: linear-gradient(115deg, #e8f5ffb8, #f1f0ff91);
+}
+.glass-shop .shipping-method-card.active { border-color: #91b9ee; }
+.glass-shop :is(.shipping-method-card, .secure-payment-panel, .mini-card-heading, .tracking-card) > svg,
+.glass-shop :is(.shipping-method-card em, .local-delivery-header span, .summary-mobile-toggle strong) {
+  color: var(--glass-link);
+}
+.glass-shop .shipping-method-note { margin: 0 0 16px; color: var(--neumo-muted); font-size: .9rem; }
+.glass-shop .delivery-location-actions .button-secondary { background: var(--glass-popover); }
+.glass-shop .delivery-map-overlay { padding: 16px; text-align: center; }
+.glass-shop :is(.cart-summary, .checkout-summary-card, .order-totals) { font-variant-numeric: tabular-nums; }
+.glass-shop .checkout-summary-total,
+.glass-shop .order-totals div:last-child {
+  background: var(--glass-badge);
+  padding: 12px;
+  border-radius: 13px;
+}
+.glass-shop .checkout-summary-total strong,
+.glass-shop .order-totals div:last-child strong { color: var(--glass-link); }
+
+/* Order lookup, including empty, error and progress states. */
+.glass-shop .lookup-panel {
+  padding: clamp(18px, 3.5vw, 52px);
+  gap: clamp(22px, 4vw, 56px);
+}
+.glass-shop :is(.lookup-panel, .order-not-found) h1 { font-size: clamp(2rem, 4vw, 3.25rem); }
+.glass-shop .lookup-panel p { margin-top: 12px; }
+.glass-shop .lookup-form .field-error { color: #9b2f3f; margin-top: 0; }
+.glass-shop .order-success-icon { margin-bottom: 16px; }
+.glass-shop .order-status-tracker li:not(.complete, .active) { color: var(--neumo-muted); }
+.glass-shop .order-status-tracker strong { font-size: .9rem; }
+.glass-shop .order-card.whatsapp-followup-card { background: linear-gradient(120deg, #fff, #ebfbf3); }
+.glass-shop .whatsapp-followup-card p { margin: 8px 0 14px; }
+
+@media (max-width: 680px) {
+  .glass-shop .cart-item { grid-template-columns: 62px minmax(0, 1fr); }
+  .glass-shop .cart-item-image { width: 62px; height: 62px; }
+  .glass-shop .cart-item-controls { gap: 10px; }
+  .glass-shop .cart-item-controls strong { text-align: right; }
+  .glass-shop .summary-mobile-toggle { align-items: center; gap: 10px; text-align: left; }
+  .glass-shop .summary-mobile-toggle strong { text-align: right; }
+  .glass-shop .delivery-location-actions .button-secondary { width: 100%; text-align: center; }
+  .glass-shop .checkout-summary-total { padding: 10px; }
+  .glass-shop :is(.checkout-summary-item, .order-item-row) { grid-template-columns: 54px minmax(0, 1fr) auto; }
+}
