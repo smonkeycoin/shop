@@ -263,7 +263,8 @@ export function Header({ products }: HeaderProps) {
               aria-expanded={menuOpen}
               aria-controls="shop-navigation"
               ref={menuButton}
-              onClick={() => {
+              onClick={(event) => {
+                event.currentTarget.focus({ preventScroll: true });
                 setDropdown(null);
                 setMenuOpen((current) => !current);
               }}
@@ -307,7 +308,10 @@ export function Header({ products }: HeaderProps) {
                     aria-label={`Opciones de ${item.label}`}
                     aria-expanded={expanded}
                     aria-controls={id}
-                    onClick={() => setDropdown(expanded ? null : item.href)}
+                    onClick={(event) => {
+                      event.currentTarget.focus({ preventScroll: true });
+                      setDropdown(expanded ? null : item.href);
+                    }}
                   >
                     <ChevronDown size={17} aria-hidden="true" />
                   </button>
