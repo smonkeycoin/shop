@@ -10,15 +10,15 @@ import { getStorefrontCatalog } from "@/lib/repositories/catalogRepository";
 
 export default async function Home() {
   const catalog = await getStorefrontCatalog();
-  const featuredProducts = catalog.products.filter((product) => product.featured).slice(0, 6);
+  const visibleProducts = catalog.products.slice(0, 8);
   const featuredBundles = catalog.bundles.filter((bundle) => bundle.featured).slice(0, 3);
 
   return (
     <ShopLayout>
       <Hero />
       <TrustBar />
-      <CategoryGrid />
-      <FeaturedProducts products={featuredProducts} />
+      <FeaturedProducts products={visibleProducts} />
+      <CategoryGrid categories={catalog.categories} />
       <BundleSection bundles={featuredBundles} />
       <BrandStrip brands={catalog.brands.filter((brand) => brand.featured)} />
       <Newsletter />

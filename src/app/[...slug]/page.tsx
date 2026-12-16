@@ -1,11 +1,14 @@
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Mail, MessageCircle, PackageSearch, Send } from "lucide-react";
+import { HeartHandshake, Mail, MapPin, MessageCircle, PackageCheck, Send, ShieldCheck, Sparkles, Store, Truck } from "lucide-react";
 import { shopContactConfig } from "@/config/contact";
-import { categories } from "@/data/catalog";
 import { normalizeWhatsAppNumber } from "@/lib/orders";
 import { createClient } from "@/lib/supabase/server";
+import { getPublicShippingSettings } from "@/lib/shipping-settings";
 import { PlaceholderPage } from "@/components/shop/PlaceholderPage";
+import { ShippingInfoPage } from "@/components/shop/ShippingInfoPage";
 import { ShopLayout } from "@/components/shop/ShopLayout";
 
 const routeCopy: Record<string, { title: string; description: string }> = {
@@ -38,27 +41,40 @@ const routeCopy: Record<string, { title: string; description: string }> = {
 
 const neumopracticeUrl = "https://neumopractice.com";
 
-const purposePillars = [
+const curationPillars = [
   {
-    title: "Selección clara",
-    text: "Productos organizados para que sea más sencillo encontrar lo que necesitas.",
+    title: "Selección especializada",
+    text: "Productos elegidos con enfoque respiratorio.",
+    icon: Sparkles,
   },
   {
-    title: "Cuidado respiratorio",
-    text: "Una tienda enfocada exclusivamente en soluciones relacionadas con respiración y bienestar respiratorio.",
+    title: "Stock real",
+    text: "Lo que ves disponible es lo que realmente podemos entregar.",
+    icon: PackageCheck,
   },
   {
-    title: "Soporte humano",
-    text: "Si tienes dudas sobre tu compra, puedes continuar el seguimiento con nuestro equipo.",
+    title: "Atención humana",
+    text: "Si necesitas ayuda con tu pedido, hay una persona detrás del Shop.",
+    icon: HeartHandshake,
   },
 ];
 
-const trustPrinciples = [
-  "Calidad",
-  "Claridad",
-  "Uso sencillo",
-  "Fabricantes especializados",
-  "Soporte de compra",
+const trustItems = [
+  {
+    title: "Compra segura",
+    text: "Pago procesado con Mercado Pago.",
+    icon: ShieldCheck,
+  },
+  {
+    title: "Envíos claros",
+    text: "Tarifas visibles antes de pagar.",
+    icon: Truck,
+  },
+  {
+    title: "Soporte",
+    text: "Atención para dudas sobre tu pedido.",
+    icon: MessageCircle,
+  },
 ];
 
 type CatchAllPageProps = {
@@ -66,6 +82,28 @@ type CatchAllPageProps = {
     slug: string[];
   }>;
 };
+
+export async function generateMetadata({ params }: CatchAllPageProps): Promise<Metadata> {
+  const { slug } = await params;
+
+  if (slug[0] === "nosotros") {
+    return {
+      title: "Nosotros | Shop NeumoPractice",
+      description:
+        "Productos respiratorios seleccionados, compra sencilla, entrega local en Cancún y envíos a todo México.",
+    };
+  }
+
+  if (slug[0] === "envios-y-devoluciones") {
+    return {
+      title: "Envíos | Shop NeumoPractice",
+      description:
+        "Conoce las opciones de entrega de Shop NeumoPractice: entrega local en Cancún y envíos a todo México con tarifas claras antes de pagar.",
+    };
+  }
+
+  return {};
+}
 
 export default async function CatchAllPage({ params }: CatchAllPageProps) {
   const { slug } = await params;
@@ -84,6 +122,16 @@ export default async function CatchAllPage({ params }: CatchAllPageProps) {
     return <ContactPage supportEmail={settings.supportEmail} supportWhatsapp={settings.supportWhatsapp} />;
   }
 
+  if (key === "envios-y-devoluciones") {
+    const shippingSettings = await getPublicShippingSettings();
+
+    return (
+      <ShopLayout>
+        <ShippingInfoPage shippingSettings={shippingSettings} />
+      </ShopLayout>
+    );
+  }
+
   const copy = routeCopy[key];
 
   if (!copy) {
@@ -94,71 +142,96 @@ export default async function CatchAllPage({ params }: CatchAllPageProps) {
 }
 
 function AboutPage() {
-  const visualCategories = categories.filter((category) =>
-    ["aerocamaras", "nebulizacion", "higiene-nasal", "monitoreo"].includes(category.slug),
-  );
-
   return (
     <ShopLayout>
       <main className="public-polish-page about-page">
-        <section className="section-shell public-hero public-hero-split">
+        <section className="section-shell public-hero about-hero">
           <div className="public-hero-copy">
-            <p className="public-eyebrow">SHOP NEUMOPRACTICE</p>
-            <h1>Cuidado respiratorio, más simple.</h1>
+            <p className="public-eyebrow">NOSOTROS</p>
+            <h1>Productos respiratorios seleccionados para la vida real.</h1>
             <p>
-              Shop NeumoPractice reúne productos seleccionados para facilitar el cuidado respiratorio cotidiano
-              en casa, durante el tratamiento y en movimiento.
+              Shop NeumoPractice nace para hacer más fácil encontrar productos útiles para el cuidado respiratorio,
+              con información clara, compra simple y atención cercana.
             </p>
             <div className="public-actions">
               <Link className="button-primary" href="/productos">
                 Ver productos
               </Link>
-              <Link className="button-secondary" href={neumopracticeUrl} target="_blank" rel="noreferrer">
-                Conocer NeumoPractice
+              <Link className="button-secondary" href="/contacto">
+                Contactarnos
               </Link>
             </div>
           </div>
-          <div className="about-category-composition" aria-label="Categorías principales">
-            {visualCategories.map((category) => {
-              const Icon = category.icon ?? PackageSearch;
+          <div className="about-product-visual" aria-label="Productos respiratorios seleccionados">
+            <div className="about-product-main">
+              <Image
+                src="/products/pari/processed/pari-vortex-front-transparent.webp"
+                alt="Aerocámara Vortex"
+                fill
+                priority
+                sizes="(max-width: 900px) 78vw, 380px"
+              />
+            </div>
+            <div className="about-product-small mouthpiece">
+              <Image
+                src="/products/pari/pari-vortex-mouthpiece-front.webp"
+                alt="Vortex con boquilla"
+                fill
+                sizes="150px"
+              />
+            </div>
+            <div className="about-visual-note">
+              <Store size={18} aria-hidden="true" />
+              <span>Catálogo pequeño, stock real y compra sencilla.</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="section-shell about-purpose-section">
+          <div className="about-section-copy">
+            <p className="public-eyebrow">POR QUÉ EXISTE</p>
+            <h2>Menos vueltas. Más claridad.</h2>
+            <p>
+              Elegir una aerocámara, un accesorio de nebulización o un producto respiratorio no debería sentirse
+              complicado.
+            </p>
+            <p>
+              Por eso construimos un catálogo pequeño, práctico y enfocado en productos que realmente tienen sentido
+              para pacientes y familias.
+            </p>
+          </div>
+        </section>
+
+        <section className="section-shell public-section about-curation-section">
+          <div className="public-section-heading">
+            <p className="public-eyebrow">CURADURÍA</p>
+            <h2>No queremos vender de todo.</h2>
+            <p>
+              Preferimos ofrecer menos productos, pero bien seleccionados, con stock real, precios claros y una
+              experiencia de compra sencilla.
+            </p>
+          </div>
+          <div className="purpose-grid about-pillar-grid">
+            {curationPillars.map((pillar) => {
+              const Icon = pillar.icon;
               return (
-                <Link className="about-category-chip" href={`/categorias/${category.slug}`} key={category.slug}>
-                  <span>
-                    <Icon size={20} aria-hidden="true" />
-                  </span>
-                  <strong>{category.shortName}</strong>
-                </Link>
+              <article className="purpose-card about-pillar-card" key={pillar.title}>
+                <Icon size={22} aria-hidden="true" />
+                <h3>{pillar.title}</h3>
+                <p>{pillar.text}</p>
+              </article>
               );
             })}
           </div>
         </section>
 
-        <section className="section-shell public-section">
-          <div className="public-section-heading">
-            <h2>Una tienda especializada, no un catálogo infinito.</h2>
-            <p>
-              Preferimos una selección clara de dispositivos, accesorios y soluciones respiratorias antes que
-              llenar la tienda con cientos de productos difíciles de comparar.
-            </p>
-          </div>
-          <div className="purpose-grid">
-            {purposePillars.map((pillar) => (
-              <article className="purpose-card" key={pillar.title}>
-                <CheckCircle2 size={22} aria-hidden="true" />
-                <h3>{pillar.title}</h3>
-                <p>{pillar.text}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
         <section className="section-shell ecosystem-band">
           <div>
-            <p className="public-eyebrow">ECOSISTEMA</p>
-            <h2>Parte del ecosistema NeumoPractice</h2>
+            <p className="public-eyebrow">NEUMOPRACTICE</p>
+            <h2>Una tienda conectada con la práctica respiratoria.</h2>
             <p>
-              Shop NeumoPractice nace como una extensión del ecosistema NeumoPractice, con el objetivo de conectar
-              una experiencia digital clara con productos de cuidado respiratorio.
+              Shop NeumoPractice forma parte del ecosistema NeumoPractice, creado alrededor de la atención respiratoria
+              y el trabajo diario de profesionales de la salud.
             </p>
           </div>
           <Link className="button-secondary" href={neumopracticeUrl} target="_blank" rel="noreferrer">
@@ -166,25 +239,48 @@ function AboutPage() {
           </Link>
         </section>
 
-        <section className="public-principles">
-          <div className="section-shell principles-inner">
-            <h2>Lo que buscamos en cada producto</h2>
-            <div className="principles-list">
-              {trustPrinciples.map((principle) => (
-                <span key={principle}>{principle}</span>
-              ))}
+        <section className="section-shell local-national-section">
+          <div className="local-national-card">
+            <span className="contact-card-icon">
+              <MapPin size={22} aria-hidden="true" />
+            </span>
+            <div>
+              <p className="public-eyebrow">ENTREGA</p>
+              <h2>Desde Cancún, para todo México.</h2>
+              <p>
+                Ofrecemos entrega local en Cancún y envíos nacionales.
+              </p>
+              <p>
+                Para pedidos locales, puedes confirmar el punto exacto de entrega desde el checkout. Para el resto de
+                México, enviamos mediante paquetería.
+              </p>
             </div>
           </div>
         </section>
 
+        <section className="section-shell about-trust-strip" aria-label="Confianza de compra">
+          {trustItems.map((item) => {
+            const Icon = item.icon;
+            return (
+              <article key={item.title}>
+                <Icon size={20} aria-hidden="true" />
+                <div>
+                  <h3>{item.title}</h3>
+                  <p>{item.text}</p>
+                </div>
+              </article>
+            );
+          })}
+        </section>
+
         <section className="section-shell public-final-cta">
           <div>
-            <h2>Todo para respirar mejor, en un solo lugar.</h2>
-            <p>Explora productos organizados para compra clara, seguimiento sencillo y soporte cercano.</p>
+            <h2>Encuentra lo que necesitas, sin complicarte.</h2>
+            <p>Explora el catálogo o escríbenos si tienes una duda sobre tu pedido.</p>
           </div>
           <div className="public-actions">
             <Link className="button-primary" href="/productos">
-              Explorar productos
+              Ver productos
             </Link>
             <Link className="button-secondary" href="/contacto">
               Contactarnos

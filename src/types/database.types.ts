@@ -89,6 +89,7 @@ export type StorefrontProductRow = {
   currency: "MXN";
   stock_status: "in_stock" | "low_stock" | "out_of_stock" | "preorder";
   shipping_class: "small" | "standard" | "bulky" | "special" | null;
+  shipping_mode: "standard" | "free";
   weight_grams: number | null;
   length_cm: number | null;
   width_cm: number | null;

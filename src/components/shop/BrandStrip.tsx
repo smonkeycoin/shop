@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { publicBrands as localPublicBrands } from "@/data/brands";
 import type { Brand } from "@/types/commerce";
 
-export function BrandStrip({ brands = localPublicBrands }: { brands?: Brand[] }) {
+export function BrandStrip({ brands = [] }: { brands?: Brand[] }) {
   return (
     <section className="section-shell brands-section">
       <div className="section-heading-row">

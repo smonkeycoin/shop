@@ -447,6 +447,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          idempotency_key: string | null
+          metadata: Json
           new_quantity: number | null
           order_id: string | null
           previous_quantity: number | null
@@ -460,6 +462,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          idempotency_key?: string | null
+          metadata?: Json
           new_quantity?: number | null
           order_id?: string | null
           previous_quantity?: number | null
@@ -473,6 +477,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          idempotency_key?: string | null
+          metadata?: Json
           new_quantity?: number | null
           order_id?: string | null
           previous_quantity?: number | null
@@ -518,11 +524,16 @@ export type Database = {
           city: string | null
           created_at: string
           delivery_references: string | null
+          delivery_lat: number | null
+          delivery_lng: number | null
           exterior_number: string | null
           first_name: string | null
+          google_formatted_address: string | null
+          google_place_id: string | null
           id: string
           interior_number: string | null
           last_name: string | null
+          location_confirmed_at: string | null
           neighborhood: string | null
           order_id: string
           phone: string | null
@@ -535,11 +546,16 @@ export type Database = {
           city?: string | null
           created_at?: string
           delivery_references?: string | null
+          delivery_lat?: number | null
+          delivery_lng?: number | null
           exterior_number?: string | null
           first_name?: string | null
+          google_formatted_address?: string | null
+          google_place_id?: string | null
           id?: string
           interior_number?: string | null
           last_name?: string | null
+          location_confirmed_at?: string | null
           neighborhood?: string | null
           order_id: string
           phone?: string | null
@@ -552,11 +568,16 @@ export type Database = {
           city?: string | null
           created_at?: string
           delivery_references?: string | null
+          delivery_lat?: number | null
+          delivery_lng?: number | null
           exterior_number?: string | null
           first_name?: string | null
+          google_formatted_address?: string | null
+          google_place_id?: string | null
           id?: string
           interior_number?: string | null
           last_name?: string | null
+          location_confirmed_at?: string | null
           neighborhood?: string | null
           order_id?: string
           phone?: string | null
@@ -831,8 +852,11 @@ export type Database = {
           requires_invoice: boolean
           shipped_at: string | null
           shipping: number
+          shipping_amount: number | null
           shipping_method: string | null
+          shipping_reason: string | null
           shipping_status: string
+          shipping_zone: string | null
           status: string
           subtotal: number
           total: number
@@ -862,8 +886,11 @@ export type Database = {
           requires_invoice?: boolean
           shipped_at?: string | null
           shipping?: number
+          shipping_amount?: number | null
           shipping_method?: string | null
+          shipping_reason?: string | null
           shipping_status?: string
+          shipping_zone?: string | null
           status?: string
           subtotal?: number
           total?: number
@@ -893,8 +920,11 @@ export type Database = {
           requires_invoice?: boolean
           shipped_at?: string | null
           shipping?: number
+          shipping_amount?: number | null
           shipping_method?: string | null
+          shipping_reason?: string | null
           shipping_status?: string
+          shipping_zone?: string | null
           status?: string
           subtotal?: number
           total?: number
@@ -1133,6 +1163,7 @@ export type Database = {
           id: string
           is_best_seller: boolean
           is_new: boolean
+          is_visible: boolean
           length_cm: number | null
           market_reference_price: number | null
           market_reference_source: string | null
@@ -1143,6 +1174,7 @@ export type Database = {
           seo_description: string | null
           seo_title: string | null
           shipping_class: string | null
+          shipping_mode: string
           short_description: string | null
           short_name: string | null
           sku: string
@@ -1170,6 +1202,7 @@ export type Database = {
           id?: string
           is_best_seller?: boolean
           is_new?: boolean
+          is_visible?: boolean
           length_cm?: number | null
           market_reference_price?: number | null
           market_reference_source?: string | null
@@ -1180,6 +1213,7 @@ export type Database = {
           seo_description?: string | null
           seo_title?: string | null
           shipping_class?: string | null
+          shipping_mode?: string
           short_description?: string | null
           short_name?: string | null
           sku: string
@@ -1207,6 +1241,7 @@ export type Database = {
           id?: string
           is_best_seller?: boolean
           is_new?: boolean
+          is_visible?: boolean
           length_cm?: number | null
           market_reference_price?: number | null
           market_reference_source?: string | null
@@ -1217,6 +1252,7 @@ export type Database = {
           seo_description?: string | null
           seo_title?: string | null
           shipping_class?: string | null
+          shipping_mode?: string
           short_description?: string | null
           short_name?: string | null
           sku?: string
@@ -1655,6 +1691,7 @@ export type Database = {
           seo_description: string | null
           seo_title: string | null
           shipping_class: string | null
+          shipping_mode: string | null
           short_description: string | null
           short_name: string | null
           sku: string | null

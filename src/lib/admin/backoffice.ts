@@ -2,7 +2,10 @@ import "server-only";
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { calculatePaidOrderFinancialMetrics } from "@/lib/admin/financial-metrics";
+import { isReservationDiagnosticSchemaError } from "@/lib/admin/reservation-diagnostics";
 import { getCurrentAdminProfile } from "@/lib/repositories/adminRepository";
+import { selectOperationalInventoryRows } from "@/lib/admin/inventory-selection";
 import type { Database } from "@/types/database.generated.types";
 
 type Tables = Database["public"]["Tables"];
@@ -26,6 +29,40 @@ export type CustomerRow = Tables["customers"]["Row"];
 export type CustomerNoteRow = Tables["customer_notes"]["Row"];
 export type ShopSettingRow = Tables["shop_settings"]["Row"];
 export type AuditRow = Tables["admin_audit_log"]["Row"];
+export type PaymentAttemptRow = {
+  id: string;
+  order_id: string;
+  provider: string;
+  status: string;
+  provider_order_id: string | null;
+  provider_status: string | null;
+  provider_status_detail: string | null;
+  amount: number;
+  currency: string;
+  idempotency_key: string;
+  external_reference: string;
+  error_message: string | null;
+  request_snapshot: unknown;
+  response_snapshot: unknown;
+  paid_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+export type EmailEventRow = {
+  id: string;
+  order_id: string;
+  semantic_key: string;
+  type: string;
+  status: string;
+  to_email: string | null;
+  subject: string | null;
+  provider_message_id: string | null;
+  error_message: string | null;
+  attempt_count?: number | null;
+  recipient_count?: number | null;
+  sent_at: string | null;
+  created_at: string;
+};
 
 export type ProductListItem = ProductRow & {
   brandName: string;
@@ -38,9 +75,49 @@ export type ProductListItem = ProductRow & {
 
 export type InventoryListItem = InventoryRow & {
   sku: string;
+  productId: string;
   productName: string;
   variantName: string | null;
+  productActive: boolean;
+  productVisible: boolean;
+  shippingMode: "standard" | "free";
   imagePath?: string | null;
+  openReservations?: Array<{
+    orderId: string;
+    orderNumber: string;
+    status: string;
+    paymentStatus: string;
+    quantity: number;
+    expiresAt: string | null;
+  }>;
+};
+
+type OpenReservationRow = {
+  inventory_id: string;
+  order_id: string;
+  quantity_reserved: number;
+  expires_at: string | null;
+  orders?: {
+    order_number?: string | null;
+    status?: string | null;
+    payment_status?: string | null;
+  } | Array<{
+    order_number?: string | null;
+    status?: string | null;
+    payment_status?: string | null;
+  }> | null;
+};
+
+type PostMigrationReservationClient = {
+  from: (table: "order_inventory_allocations") => {
+    select: (columns: string) => {
+      in: (column: string, values: string[]) => {
+        is: (column: string, value: null) => {
+          is: (column: string, value: null) => Promise<{ data: OpenReservationRow[] | null; error: { message: string; code?: string } | null }>;
+        };
+      };
+    };
+  };
 };
 
 export type SupplierListItem = SupplierRow & {
@@ -53,6 +130,7 @@ export type OrderListItem = OrderRow & {
   customerEmail: string | null;
   customerPhone: string | null;
   itemCount: number;
+  shippingAddress: OrderAddressRow | null;
 };
 
 export type CustomerListItem = CustomerRow & {
@@ -70,6 +148,8 @@ export type AnalyticsData = {
     averageTicket: number;
     grossProfit: number;
     grossMargin: number;
+    shippingRevenue: number;
+    orderTotal: number;
     newCustomers: number;
     repeatRate: number;
   };
@@ -96,17 +176,20 @@ export type AdminShellData = {
 
 export async function getAdminShellData(): Promise<AdminShellData> {
   const supabase = await createAdminDataClient();
-  const [orders, customers, products, inventory] = await Promise.all([
+  const [orders, customers, products, inventory, variants] = await Promise.all([
     supabase.from("orders").select("id,order_number,status,total,customer_id,created_at").order("created_at", { ascending: false }).limit(40),
     supabase.from("customers").select("id,first_name,last_name,email,phone").order("updated_at", { ascending: false }).limit(40),
     supabase.from("products").select("id,sku,name,slug,active,published").eq("active", true).order("updated_at", { ascending: false }).limit(60),
-    supabase.from("inventory").select("id,quantity_on_hand,quantity_reserved,reorder_point"),
+    supabase.from("inventory").select("id,product_id,variant_id,quantity_on_hand,quantity_reserved,reorder_point"),
+    supabase.from("product_variants").select("id,product_id"),
   ]);
-  throwFirstError([orders.error, customers.error, products.error, inventory.error]);
+  throwFirstError([orders.error, customers.error, products.error, inventory.error, variants.error]);
 
   const customerMap = new Map((customers.data ?? []).map((customer) => [customer.id, customer]));
   const actionableOrders = (orders.data ?? []).filter((order) => order.status === "confirmed" || order.status === "preparing").length;
-  const inventoryAttention = (inventory.data ?? []).filter((row) => {
+  const activeProductIds = new Set((products.data ?? []).map((product) => product.id));
+  const inventoryAttention = selectOperationalInventoryRows(inventory.data ?? [], variants.data ?? []).filter((row) => {
+    if (!activeProductIds.has(row.product_id)) return false;
     const available = row.quantity_on_hand - row.quantity_reserved;
     return available <= row.reorder_point;
   }).length;
@@ -163,12 +246,12 @@ export async function getDashboardData(options?: { includeTest?: boolean }) {
   thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 29);
 
   let todayOrdersQuery = supabase.from("orders").select("id,total,payment_status,status,created_at,is_test").gte("created_at", todayIso);
-  let paidOrdersQuery = supabase.from("orders").select("id,total,payment_status,created_at,is_test").eq("payment_status", "paid").gte("created_at", todayIso);
+  let paidOrdersQuery = supabase.from("orders").select("id,subtotal,shipping,total,payment_status,created_at,is_test").eq("payment_status", "paid").gte("created_at", todayIso);
   let preparingOrdersQuery = supabase.from("orders").select("id,is_test").in("status", ["confirmed", "preparing"]);
   let latestOrdersQuery = supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(8);
   let salesOrdersQuery = supabase
     .from("orders")
-    .select("id,total,payment_status,status,created_at,is_test")
+    .select("id,subtotal,shipping,total,payment_status,status,created_at,is_test")
     .gte("created_at", thirtyDaysAgo.toISOString())
     .neq("status", "cancelled");
   if (!includeTest) {
@@ -179,11 +262,12 @@ export async function getDashboardData(options?: { includeTest?: boolean }) {
     salesOrdersQuery = salesOrdersQuery.eq("is_test", false).eq("payment_status", "paid");
   }
 
-  const [products, images, suppliers, inventory, customers, todayOrders, paidOrders, preparingOrders, latestOrders, salesOrders, audit] = await Promise.all([
+  const [products, images, suppliers, inventory, variants, customers, todayOrders, paidOrders, preparingOrders, latestOrders, salesOrders, audit] = await Promise.all([
     supabase.from("products").select("id,sku,name,published,active,cost"),
     supabase.from("product_images").select("id,product_id,production_approved,is_primary,storage_path"),
     supabase.from("product_suppliers").select("id,last_cost_update_at"),
     supabase.from("inventory").select("*"),
+    supabase.from("product_variants").select("id,product_id"),
     supabase.from("customers").select("id", { count: "exact", head: true }),
     todayOrdersQuery,
     paidOrdersQuery,
@@ -198,6 +282,7 @@ export async function getDashboardData(options?: { includeTest?: boolean }) {
     images.error,
     suppliers.error,
     inventory.error,
+    variants.error,
     customers.error,
     todayOrders.error,
     paidOrders.error,
@@ -208,11 +293,11 @@ export async function getDashboardData(options?: { includeTest?: boolean }) {
   ]);
 
   const paid = paidOrders.data ?? [];
-  const paidTotal = paid.reduce((sum, order) => sum + Number(order.total ?? 0), 0);
-  const inventoryRows = inventory.data ?? [];
+  const todayFinancials = calculatePaidOrderFinancialMetrics(paid);
+  const inventoryRows = selectOperationalInventoryRows(inventory.data ?? [], variants.data ?? []);
   const productRows = products.data ?? [];
   const imageRows = images.data ?? [];
-  const activePublished = productRows.filter((product) => product.active && product.published);
+  const activePublished = productRows.filter((product) => product.active && readProductVisibility(product));
   const imageProductIds = new Set(imageRows.map((image) => image.product_id));
   const approvedImageProductIds = new Set(imageRows.filter((image) => image.production_approved).map((image) => image.product_id));
   const lowStockRows = inventoryRows.filter((row) => row.quantity_on_hand - row.quantity_reserved <= row.reorder_point && row.quantity_on_hand - row.quantity_reserved > 0);
@@ -225,11 +310,14 @@ export async function getDashboardData(options?: { includeTest?: boolean }) {
 
   return {
     kpis: {
-      salesToday: paidTotal,
+      salesToday: todayFinancials.productSales,
+      shippingToday: todayFinancials.shippingCollected,
+      collectedToday: todayFinancials.totalCollected,
       ordersToday: todayOrders.data?.length ?? 0,
-      averageTicket: paid.length ? paidTotal / paid.length : 0,
+      paidOrdersToday: paid.length,
+      averageTicket: todayFinancials.productAverageTicket,
       preparing: preparingOrders.data?.length ?? 0,
-      publishedProducts: (products.data ?? []).filter((product) => product.published && product.active).length,
+      publishedProducts: (products.data ?? []).filter((product) => readProductVisibility(product) && product.active).length,
       lowStock: lowStockRows.length,
       outOfStock: outOfStockRows.length,
       customers: customers.count ?? 0,
@@ -271,7 +359,7 @@ export async function getAnalyticsData(options?: { rangeDays?: number; includeTe
 
   let ordersQuery = supabase
     .from("orders")
-    .select("id,total,payment_status,status,created_at,is_test,customer_id")
+    .select("id,subtotal,shipping,total,payment_status,status,created_at,is_test,customer_id")
     .gte("created_at", since.toISOString())
     .order("created_at", { ascending: true });
   if (!includeTest) {
@@ -294,7 +382,9 @@ export async function getAnalyticsData(options?: { rangeDays?: number; includeTe
   const effectiveOrders = orderRows.filter((order) => order.status !== "cancelled" && (order.payment_status === "paid" || includeTest));
   const effectiveIds = new Set(effectiveOrders.map((order) => order.id));
   const effectiveItems = (items.data ?? []).filter((item) => effectiveIds.has(item.order_id));
-  const revenue = effectiveOrders.reduce((sum, order) => sum + Number(order.total ?? 0), 0);
+  const revenue = effectiveOrders.reduce((sum, order) => sum + Number(order.subtotal ?? 0), 0);
+  const shippingRevenue = effectiveOrders.reduce((sum, order) => sum + Number(order.shipping ?? 0), 0);
+  const orderTotal = effectiveOrders.reduce((sum, order) => sum + Number(order.total ?? 0), 0);
   const units = effectiveItems.reduce((sum, item) => sum + item.quantity, 0);
   const grossProfit = effectiveItems.reduce(
     (sum, item) => sum + (Number(item.unit_price ?? 0) - Number(item.cost_snapshot ?? 0)) * item.quantity,
@@ -349,7 +439,7 @@ export async function getAnalyticsData(options?: { rangeDays?: number; includeTe
     const bucket = dailyMap.get(key);
     if (bucket) {
       bucket.orders += 1;
-      bucket.revenue += Number(order.total ?? 0);
+      bucket.revenue += Number(order.subtotal ?? order.total ?? 0);
     }
   }
 
@@ -363,6 +453,8 @@ export async function getAnalyticsData(options?: { rangeDays?: number; includeTe
       averageTicket: effectiveOrders.length ? revenue / effectiveOrders.length : 0,
       grossProfit,
       grossMargin: revenue > 0 ? (grossProfit / revenue) * 100 : 0,
+      shippingRevenue,
+      orderTotal,
       newCustomers: (customers.data ?? []).filter((customer) => new Date(customer.created_at) >= since).length,
       repeatRate: customerCounts.size ? ([...customerCounts.values()].filter((count) => count > 1).length / customerCounts.size) * 100 : 0,
     },
@@ -379,15 +471,16 @@ export async function getAdminProducts(params?: {
   category?: string;
 }) {
   const supabase = await createAdminDataClient();
-  const [products, brands, categories, images, inventory] = await Promise.all([
+  const [products, brands, categories, images, inventory, variants] = await Promise.all([
     supabase.from("products").select("*").order("updated_at", { ascending: false }),
     supabase.from("brands").select("*"),
     supabase.from("categories").select("*"),
     supabase.from("product_images").select("*").order("sort_order"),
     supabase.from("inventory").select("*"),
+    supabase.from("product_variants").select("id,product_id"),
   ]);
 
-  throwFirstError([products.error, brands.error, categories.error, images.error, inventory.error]);
+  throwFirstError([products.error, brands.error, categories.error, images.error, inventory.error, variants.error]);
 
   const brandMap = new Map((brands.data ?? []).map((brand) => [brand.id, brand]));
   const categoryMap = new Map((categories.data ?? []).map((category) => [category.id, category]));
@@ -397,12 +490,7 @@ export async function getAdminProducts(params?: {
       imageMap.set(image.product_id, image);
     }
   }
-  const inventoryMap = new Map<string, InventoryRow>();
-  for (const row of inventory.data ?? []) {
-    if (!row.variant_id) {
-      inventoryMap.set(row.product_id, row);
-    }
-  }
+  const inventoryMap = buildProductInventorySummary(selectOperationalInventoryRows(inventory.data ?? [], variants.data ?? []));
 
   const search = params?.search?.trim().toLowerCase();
   const filtered = (products.data ?? []).filter((product) => {
@@ -419,12 +507,12 @@ export async function getAdminProducts(params?: {
     const matchesFilter =
       !params?.filter ||
       params.filter === "all" ||
-      (params.filter === "published" && product.published) ||
-      (params.filter === "draft" && !product.published) ||
+      (params.filter === "published" && readProductVisibility(product)) ||
+      (params.filter === "draft" && !readProductVisibility(product)) ||
       (params.filter === "no-photo" && !hasImage) ||
       (params.filter === "no-cost" && product.cost == null) ||
-      (params.filter === "low-stock" && inv != null && inv.quantity_on_hand <= inv.reorder_point && inv.quantity_on_hand > 0) ||
-      (params.filter === "out-of-stock" && inv != null && inv.quantity_on_hand <= 0);
+      (params.filter === "low-stock" && inv != null && inv.quantity_on_hand - inv.quantity_reserved <= inv.reorder_point && inv.quantity_on_hand - inv.quantity_reserved > 0) ||
+      (params.filter === "out-of-stock" && inv != null && inv.quantity_on_hand - inv.quantity_reserved <= 0);
 
     return matchesSearch && matchesBrand && matchesCategory && matchesFilter;
   });
@@ -440,6 +528,7 @@ export async function getAdminProducts(params?: {
         stockOnHand: inv?.quantity_on_hand ?? 0,
         stockReserved: inv?.quantity_reserved ?? 0,
         reorderPoint: inv?.reorder_point ?? 0,
+        is_visible: readProductVisibility(product),
       };
     }),
     brands: brands.data ?? [],
@@ -480,7 +569,7 @@ export async function getInventoryRows() {
   const supabase = await createAdminDataClient();
   const [inventory, products, variants, images] = await Promise.all([
     supabase.from("inventory").select("*").order("updated_at", { ascending: false }),
-    supabase.from("products").select("id,sku,name"),
+    supabase.from("products").select("id,sku,name,active,published,is_visible,shipping_mode"),
     supabase.from("product_variants").select("id,sku,name,product_id"),
     supabase.from("product_images").select("product_id,storage_path,is_primary").order("is_primary", { ascending: false }),
   ]);
@@ -496,15 +585,19 @@ export async function getInventoryRows() {
     }
   }
 
-  return (inventory.data ?? []).map<InventoryListItem>((row) => {
+  return selectOperationalInventoryRows(inventory.data ?? [], variants.data ?? []).filter((row) => productMap.get(row.product_id)?.active !== false).map<InventoryListItem>((row) => {
     const product = productMap.get(row.product_id);
     const variant = row.variant_id ? variantMap.get(row.variant_id) : null;
 
     return {
       ...row,
       sku: variant?.sku ?? product?.sku ?? "-",
+      productId: row.product_id,
       productName: product?.name ?? "Producto",
       variantName: variant?.name ?? null,
+      productActive: product?.active ?? false,
+      productVisible: readProductVisibility(product),
+      shippingMode: product?.shipping_mode === "free" ? "free" : "standard",
       imagePath: imageMap.get(row.product_id) ?? null,
     };
   });
@@ -575,20 +668,30 @@ export async function getOrders() {
 
 export async function getOrderDetail(id: string) {
   const supabase = await createAdminDataClient();
-  const [order, items, address, events, allocations] = await Promise.all([
+  const [order, items, address, events, allocations, paymentAttempts, emailEvents, inventoryMovements] = await Promise.all([
     supabase.from("orders").select("*").eq("id", id).maybeSingle(),
     supabase.from("order_items").select("*").eq("order_id", id),
     supabase.from("order_addresses").select("*").eq("order_id", id),
     supabase.from("order_events").select("*").eq("order_id", id).order("created_at", { ascending: false }),
     supabase.from("order_inventory_allocations").select("*").eq("order_id", id),
+    // The migration adds payment_attempts; generated Supabase types are refreshed after DB migration.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any).from("payment_attempts").select("*").eq("order_id", id).order("created_at", { ascending: false }),
+    // The migration adds email_events; generated Supabase types are refreshed after DB migration.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any).from("email_events").select("*").eq("order_id", id).order("created_at", { ascending: false }),
+    supabase.from("inventory_movements").select("*").eq("order_id", id).order("created_at", { ascending: false }),
   ]);
-  throwFirstError([order.error, items.error, address.error, events.error, allocations.error]);
+  throwFirstError([order.error, items.error, address.error, events.error, allocations.error, paymentAttempts.error, emailEvents.error, inventoryMovements.error]);
   return {
     order: order.data,
     items: items.data ?? [],
     addresses: address.data ?? [],
     events: events.data ?? [],
     allocations: allocations.data ?? [],
+    paymentAttempts: (paymentAttempts.data ?? []) as PaymentAttemptRow[],
+    emailEvents: (emailEvents.data ?? []) as EmailEventRow[],
+    inventoryMovements: inventoryMovements.data ?? [],
   };
 }
 
@@ -629,13 +732,16 @@ export async function getSettings() {
 
 async function hydrateOrders(orders: OrderRow[], providedItems?: OrderItemRow[]): Promise<OrderListItem[]> {
   const supabase = await createAdminDataClient();
+  const orderIds = orders.map((order) => order.id);
   const customerIds = orders.map((order) => order.customer_id).filter(Boolean) as string[];
-  const [customers, items] = await Promise.all([
+  const [customers, items, addresses] = await Promise.all([
     customerIds.length ? supabase.from("customers").select("*").in("id", customerIds) : Promise.resolve({ data: [], error: null }),
-    providedItems ? Promise.resolve({ data: providedItems, error: null }) : supabase.from("order_items").select("*").in("order_id", orders.map((order) => order.id)),
+    providedItems ? Promise.resolve({ data: providedItems, error: null }) : supabase.from("order_items").select("*").in("order_id", orderIds),
+    orderIds.length ? supabase.from("order_addresses").select("*").in("order_id", orderIds).eq("type", "shipping") : Promise.resolve({ data: [], error: null }),
   ]);
-  throwFirstError([customers.error, items.error]);
+  throwFirstError([customers.error, items.error, addresses.error]);
   const customerMap = new Map((customers.data ?? []).map((customer) => [customer.id, customer]));
+  const addressMap = new Map((addresses.data ?? []).map((address) => [address.order_id, address]));
   return orders.map((order) => {
     const customer = order.customer_id ? customerMap.get(order.customer_id) : null;
     const orderItems = (items.data ?? []).filter((item) => item.order_id === order.id);
@@ -645,6 +751,7 @@ async function hydrateOrders(orders: OrderRow[], providedItems?: OrderItemRow[])
       customerEmail: customer?.email ?? null,
       customerPhone: customer?.phone ?? null,
       itemCount: orderItems.reduce((sum, item) => sum + item.quantity, 0),
+      shippingAddress: addressMap.get(order.id) ?? null,
     };
   });
 }
@@ -653,10 +760,11 @@ async function hydrateInventory(rows: InventoryRow[]): Promise<InventoryListItem
   const supabase = await createAdminDataClient();
   const ids = rows.map((row) => row.product_id);
   const [products, images] = await Promise.all([
-    ids.length ? supabase.from("products").select("id,sku,name").in("id", ids) : Promise.resolve({ data: [], error: null }),
+    ids.length ? supabase.from("products").select("id,sku,name,active,published,is_visible,shipping_mode").in("id", ids) : Promise.resolve({ data: [], error: null }),
     ids.length ? supabase.from("product_images").select("product_id,storage_path,is_primary").in("product_id", ids).order("is_primary", { ascending: false }) : Promise.resolve({ data: [], error: null }),
   ]);
   throwFirstError([products.error, images.error]);
+  const reservations = await getOpenReservationDiagnostics(supabase, rows.map((row) => row.id));
   const productMap = new Map((products.data ?? []).map((product) => [product.id, product]));
   const imageMap = new Map<string, string>();
   for (const image of images.data ?? []) {
@@ -664,20 +772,91 @@ async function hydrateInventory(rows: InventoryRow[]): Promise<InventoryListItem
       imageMap.set(image.product_id, image.storage_path);
     }
   }
+  const reservationMap = new Map<string, InventoryListItem["openReservations"]>();
+  for (const reservation of reservations) {
+    const order = Array.isArray(reservation.orders) ? reservation.orders[0] : reservation.orders;
+    const bucket = reservationMap.get(reservation.inventory_id) ?? [];
+    bucket.push({
+      orderId: reservation.order_id,
+      orderNumber: order?.order_number ?? "-",
+      status: order?.status ?? "-",
+      paymentStatus: order?.payment_status ?? "-",
+      quantity: reservation.quantity_reserved,
+      expiresAt: reservation.expires_at ?? null,
+    });
+    reservationMap.set(reservation.inventory_id, bucket);
+  }
   return rows.map((row) => {
     const product = productMap.get(row.product_id);
     return {
       ...row,
       sku: product?.sku ?? "-",
+      productId: row.product_id,
       productName: product?.name ?? "Producto",
       variantName: null,
+      productActive: product?.active ?? false,
+      productVisible: readProductVisibility(product),
+      shippingMode: product?.shipping_mode === "free" ? "free" : "standard",
       imagePath: imageMap.get(row.product_id) ?? null,
+      openReservations: reservationMap.get(row.id) ?? [],
     };
   });
 }
 
+async function getOpenReservationDiagnostics(
+  supabase: Awaited<ReturnType<typeof createAdminDataClient>>,
+  inventoryIds: string[],
+) {
+  if (!inventoryIds.length) return [] as OpenReservationRow[];
+
+  const { data, error } = await (supabase as unknown as PostMigrationReservationClient)
+    .from("order_inventory_allocations")
+    .select("inventory_id,order_id,quantity_reserved,expires_at,orders!inner(order_number,status,payment_status)")
+    .in("inventory_id", inventoryIds)
+    .is("release_applied_at", null)
+    .is("sale_applied_at", null);
+
+  if (!error) return (data ?? []) as OpenReservationRow[];
+
+  if (isReservationDiagnosticSchemaError(error)) {
+    console.warn("[admin:inventory:reservation-diagnostics-unavailable]", {
+      code: "code" in error ? error.code : undefined,
+      message: error.message,
+    });
+    return [];
+  }
+
+  throw error;
+}
+
+function readProductVisibility(product: { is_visible?: boolean | null; published?: boolean | null } | null | undefined) {
+  return product?.is_visible ?? product?.published ?? false;
+}
+
+function buildProductInventorySummary(rows: InventoryRow[]) {
+  const summary = new Map<string, InventoryRow>();
+
+  for (const row of rows) {
+    const current = summary.get(row.product_id);
+    if (!current) {
+      summary.set(row.product_id, { ...row });
+      continue;
+    }
+
+    summary.set(row.product_id, {
+      ...current,
+      quantity_on_hand: current.quantity_on_hand + row.quantity_on_hand,
+      quantity_reserved: current.quantity_reserved + row.quantity_reserved,
+      reorder_point: Math.max(current.reorder_point, row.reorder_point),
+      updated_at: current.updated_at > row.updated_at ? current.updated_at : row.updated_at,
+    });
+  }
+
+  return summary;
+}
+
 function buildDailySalesSeries(
-  orders: Array<{ total: number | string | null; created_at: string; payment_status: string; status: string }>,
+  orders: Array<{ subtotal?: number | string | null; total: number | string | null; created_at: string; payment_status: string; status: string }>,
   days: number,
 ) {
   const map = new Map<string, { date: string; revenue: number; orders: number }>();
@@ -696,7 +875,7 @@ function buildDailySalesSeries(
     const bucket = map.get(key);
     if (bucket) {
       bucket.orders += 1;
-      bucket.revenue += Number(order.total ?? 0);
+      bucket.revenue += Number(order.subtotal ?? order.total ?? 0);
     }
   }
 

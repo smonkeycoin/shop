@@ -24,8 +24,8 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
         <input name="q" placeholder="Buscar nombre, SKU o marca" defaultValue={params.q ?? ""} />
         <select name="filter" defaultValue={params.filter ?? "all"}>
           <option value="all">Todos</option>
-          <option value="published">Publicado</option>
-          <option value="draft">Borrador</option>
+          <option value="published">Visible en tienda</option>
+          <option value="draft">Oculto en tienda</option>
           <option value="no-photo">Sin foto</option>
           <option value="no-cost">Sin costo</option>
           <option value="low-stock">Stock bajo</option>
@@ -58,7 +58,7 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                   <th>Margen</th>
                   <th>Stock</th>
                   <th>Estado</th>
-                  <th>Publicado</th>
+                  <th>Mostrar en tienda</th>
                   <th>Acciones</th>
                 </tr>
               </thead>
@@ -77,9 +77,9 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                       <td>{margin == null ? "-" : `${margin.toFixed(1)}%`}</td>
                       <td>{product.stockOnHand - product.stockReserved}</td>
                       <td><ProductStatus product={product} /></td>
-                      <td><StatusBadge tone={product.published ? "success" : "neutral"}>{product.published ? "Publicado" : "Borrador"}</StatusBadge></td>
+                      <td><StatusBadge tone={product.is_visible ? "success" : "neutral"}>{product.is_visible ? "Visible" : "Oculto"}</StatusBadge></td>
                       <td>
-                        <ProductActions id={product.id} published={product.published} />
+                        <ProductActions id={product.id} isVisible={product.is_visible} />
                       </td>
                     </tr>
                   );
@@ -106,9 +106,9 @@ export default async function AdminProductsPage({ searchParams }: ProductsPagePr
                     </div>
                     <div className="admin-mobile-card-footer">
                       <ProductStatus product={product} />
-                      <StatusBadge tone={product.published ? "success" : "neutral"}>{product.published ? "Publicado" : "Borrador"}</StatusBadge>
+                      <StatusBadge tone={product.is_visible ? "success" : "neutral"}>{product.is_visible ? "Visible" : "Oculto"}</StatusBadge>
                     </div>
-                    <ProductActions id={product.id} published={product.published} />
+                    <ProductActions id={product.id} isVisible={product.is_visible} />
                   </article>
                 );
               })}
@@ -129,14 +129,14 @@ function ProductStatus({ product }: { product: { active: boolean; stockOnHand: n
   return <StatusBadge tone="success">Disponible</StatusBadge>;
 }
 
-function ProductActions({ id, published }: { id: string; published: boolean }) {
+function ProductActions({ id, isVisible }: { id: string; isVisible: boolean }) {
   return (
     <div className="admin-row-actions">
       <Link href={`/admin/products/${id}`}>Editar</Link>
       <form action={setProductPublishedAction}>
         <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="published" value={String(!published)} />
-        <button type="submit">{published ? "Despublicar" : "Publicar"}</button>
+        <input type="hidden" name="is_visible" value={String(!isVisible)} />
+        <button type="submit">{isVisible ? "Ocultar" : "Mostrar"}</button>
       </form>
       <form action={archiveProductAction}>
         <input type="hidden" name="id" value={id} />

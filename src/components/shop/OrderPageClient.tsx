@@ -51,9 +51,13 @@ export function OrderPageClient({
         <span className="order-success-icon" aria-hidden="true">
           <CheckCircle2 size={34} />
         </span>
-        <span className="catalog-eyebrow">PEDIDO CONFIRMADO</span>
-        <h1>¡Gracias por tu compra!</h1>
-        <p>Ya estamos preparando los siguientes pasos de tu pedido.</p>
+        <span className="catalog-eyebrow">{order.paymentStatus === "paid" ? "PAGO CONFIRMADO" : "PEDIDO RECIBIDO"}</span>
+        <h1>{order.paymentStatus === "paid" ? "Pago confirmado" : "Estamos confirmando tu pago"}</h1>
+        <p>
+          {order.paymentStatus === "paid"
+            ? "Ya estamos preparando los siguientes pasos de tu pedido."
+            : "Pedido recibido. Estamos confirmando tu pago de forma segura."}
+        </p>
         <strong>Pedido {order.orderNumber}</strong>
       </header>
 
@@ -122,13 +126,12 @@ export function OrderPageClient({
             </p>
           </section>
 
-          <section className="order-card email-pending-card">
-            <Mail size={18} aria-hidden="true" />
-            <p>
-              También enviaremos la confirmación a {order.customer.email} cuando habilitemos las notificaciones transaccionales.
-            </p>
-            {process.env.NODE_ENV === "development" ? <span>Notificación por email pendiente de integración</span> : null}
-          </section>
+          {order.paymentStatus === "paid" ? (
+            <section className="order-card email-pending-card">
+              <Mail size={18} aria-hidden="true" />
+              <p>Enviaremos la confirmación a {order.customer.email}.</p>
+            </section>
+          ) : null}
 
           <Link className="button-secondary order-continue" href="/productos">
             Seguir comprando

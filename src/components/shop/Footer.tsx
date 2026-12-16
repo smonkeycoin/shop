@@ -4,13 +4,13 @@ import { Logo } from "./Logo";
 
 const informationLinks = [
   ["Nosotros", "/nosotros"],
-  ["Envíos y devoluciones", "/envios-y-devoluciones"],
+  ["Envíos", "/envios"],
   ["Términos y condiciones", "/terminos-y-condiciones"],
   ["Aviso de privacidad", "/aviso-de-privacidad"],
 ];
 
 const helpLinks = [
-  ["Preguntas frecuentes", "/preguntas-frecuentes"],
+  ["Preguntas frecuentes", "/faq"],
   ["Guía de compra", "/guia-de-compra"],
   ["Contacto", "/contacto"],
 ];

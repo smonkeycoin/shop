@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ProductListing } from "@/components/shop/ProductListing";
 import { ShopLayout } from "@/components/shop/ShopLayout";
-import { getBrandBySlug, getPublicProductsByBrand } from "@/data/catalog";
 import { getStorefrontCatalog } from "@/lib/repositories/catalogRepository";
 
 type BrandPageProps = {
@@ -12,7 +11,8 @@ type BrandPageProps = {
 
 export async function generateMetadata({ params }: BrandPageProps): Promise<Metadata> {
   const { slug } = await params;
-  const brand = getBrandBySlug(slug);
+  const catalog = await getStorefrontCatalog();
+  const brand = catalog.brands.find((item) => item.slug === slug);
 
   if (!brand || !brand.featured) {
     return {};
@@ -27,14 +27,23 @@ export async function generateMetadata({ params }: BrandPageProps): Promise<Meta
 export default async function BrandPage({ params }: BrandPageProps) {
   const { slug } = await params;
   const catalog = await getStorefrontCatalog();
-  const brand = catalog.brands.find((item) => item.slug === slug) ?? getBrandBySlug(slug);
+  const brand = catalog.brands.find((item) => item.slug === slug);
 
   if (!brand || !brand.featured) {
     notFound();
   }
 
   const scopedProducts = catalog.products.filter((product) => product.brandSlug === brand.slug);
-  const productCount = scopedProducts.length || getPublicProductsByBrand(brand.slug).length;
+  const productCount = scopedProducts.length;
+  const categories = catalog.categories.map((item) => ({
+    id: item.id,
+    name: item.name,
+    shortName: item.shortName,
+    slug: item.slug,
+    description: item.description,
+    image: item.image,
+    featured: item.featured,
+  }));
 
   return (
     <ShopLayout>
@@ -45,7 +54,7 @@ export default async function BrandPage({ params }: BrandPageProps) {
             { label: "Marcas", href: "/marcas" },
             { label: brand.name },
           ]}
-          categories={catalog.categories}
+          categories={categories}
           description={`${brand.description} ${productCount} productos asociados al catálogo preliminar.`}
           eyebrow="MARCA"
           initialBrand={brand.slug}

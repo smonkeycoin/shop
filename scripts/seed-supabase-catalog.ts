@@ -4,9 +4,14 @@ import { getProductAsset } from "../src/data/product-assets";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const allowTemplateCatalogSeed = process.env.ALLOW_TEMPLATE_CATALOG_SEED === "true";
 
 if (!supabaseUrl || !serviceRoleKey) {
   throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY.");
+}
+
+if (!allowTemplateCatalogSeed) {
+  throw new Error("Template catalog seed is disabled. Use the real catalog inventory migration instead.");
 }
 
 const supabase = createClient(supabaseUrl, serviceRoleKey, {

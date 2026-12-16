@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 export type Currency = "MXN";
 export type ImageSource = "placeholder" | "authorized" | "manufacturer" | "internal" | "reference" | "pending";
 export type ShippingClass = "small" | "standard" | "bulky" | "special";
+export type ShippingMode = "standard" | "free";
 export type StockStatus = "in_stock" | "low_stock" | "out_of_stock" | "preorder";
 
 export type ProductVariant = {
@@ -56,6 +57,7 @@ export type Product = {
   ageGroup?: string[];
   tags?: string[];
   shippingClass?: ShippingClass;
+  shippingMode?: ShippingMode;
   weightGrams?: number;
   lengthCm?: number;
   widthCm?: number;

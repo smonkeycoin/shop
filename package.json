@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test:unit": "node --import tsx --test tests/unit/**/*.test.ts",
+    "test:e2e": "playwright test",
     "seed:supabase:catalog": "tsx scripts/seed-supabase-catalog.ts"
   },
   "dependencies": {

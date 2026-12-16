@@ -12,6 +12,15 @@ export const metadata: Metadata = {
 
 export default async function ProductsPage() {
   const catalog = await getStorefrontCatalog();
+  const categories = catalog.categories.map((category) => ({
+    id: category.id,
+    name: category.name,
+    shortName: category.shortName,
+    slug: category.slug,
+    description: category.description,
+    image: category.image,
+    featured: category.featured,
+  }));
 
   return (
     <ShopLayout>
@@ -19,7 +28,7 @@ export default async function ProductsPage() {
         <ProductListing
           brands={catalog.brands}
           breadcrumbs={[{ label: "Productos" }]}
-          categories={catalog.categories}
+          categories={categories}
           title="Productos para respirar mejor"
           description="Encuentra aerocámaras, nebulización, higiene nasal, monitoreo y accesorios respiratorios seleccionados para el cuidado cotidiano."
           products={catalog.products}

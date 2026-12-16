@@ -6,7 +6,7 @@ import { Heart, ShoppingCart } from "lucide-react";
 import type { Product } from "@/data/catalog";
 import { formatPrice } from "@/data/catalog";
 import { getProductAsset } from "@/data/product-assets";
-import { getProductDisplayPrice, getPublicStockLabel, getVariantStockStatus } from "@/lib/commerce";
+import { getProductDisplayPrice, getPublicStockLabel, getVariantStockStatus, isProductPurchasable } from "@/lib/commerce";
 import { useShop } from "./ShopProvider";
 import { ProductImage } from "./ProductImage";
 
@@ -24,8 +24,8 @@ export function ProductCard({ product, compact = false, priority = false }: Prod
     product.variants.find((variant) => variant.id === selectedVariantId) ?? product.variants[0];
   const stockStatus = getVariantStockStatus(product, selectedVariant);
   const stockLabel = getPublicStockLabel(stockStatus);
-  const canAdd = stockStatus !== "out_of_stock";
   const displayPrice = getProductDisplayPrice(product, selectedVariant);
+  const canAdd = isProductPurchasable(product, selectedVariant);
   const asset = getProductAsset(product.id);
 
   return (
@@ -37,6 +37,7 @@ export function ProductCard({ product, compact = false, priority = false }: Prod
             {product.isNew ? <span>Nuevo</span> : null}
             {product.isBestSeller ? <span>Más vendido</span> : null}
             {product.ageGroup?.includes("Pediátrico") ? <span>Pediátrico</span> : null}
+            {product.shippingMode === "free" ? <span>Envío gratis</span> : null}
           </div>
         </div>
         <div className="product-body catalog-card-body">
@@ -48,8 +49,7 @@ export function ProductCard({ product, compact = false, priority = false }: Prod
             {product.compareAtPrice ? (
               <span className="compare-price">{formatPrice(product.compareAtPrice, product.currency)}</span>
             ) : null}
-            {formatPrice(displayPrice, product.currency)}
-            <span className="price-note">Precio placeholder</span>
+            {displayPrice > 0 ? formatPrice(displayPrice, product.currency) : "Precio por confirmar"}
           </p>
         </div>
       </Link>
@@ -86,7 +86,7 @@ export function ProductCard({ product, compact = false, priority = false }: Prod
           onClick={() => addItem({ product, variant: selectedVariant, quantity: 1 })}
         >
           <ShoppingCart size={15} aria-hidden="true" />
-          {canAdd ? "Agregar" : "Agotado"}
+          {canAdd ? "Agregar" : stockStatus === "out_of_stock" ? "Agotado" : "No disponible"}
         </button>
       </div>
     </article>

@@ -1,7 +1,27 @@
-import { approveImageAction, deleteImageAction, saveProductAction, saveProductSupplierAction, setPrimaryImageAction, uploadProductImageAction } from "@/lib/admin/actions";
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  approveImageAction,
+  deleteImageAction,
+  saveProductAction,
+  saveProductSupplierAction,
+  setPrimaryImageAction,
+  uploadProductImageAction,
+} from "@/lib/admin/actions";
 import { formatMoney } from "@/lib/admin/format";
-import { type BrandRow, type CategoryRow, type InventoryRow, type ProductImageRow, type ProductRow, type ProductSupplierRow, type SupplierRow } from "@/lib/admin/backoffice";
 import { getStoragePublicUrl } from "@/lib/supabase/storage";
+import type { Database } from "@/types/database.generated.types";
+
+type Tables = Database["public"]["Tables"];
+type ProductRow = Tables["products"]["Row"];
+type BrandRow = Tables["brands"]["Row"];
+type CategoryRow = Tables["categories"]["Row"];
+type InventoryRow = Tables["inventory"]["Row"];
+type ProductImageRow = Tables["product_images"]["Row"];
+type SupplierRow = Tables["suppliers"]["Row"];
+type ProductSupplierRow = Tables["product_suppliers"]["Row"];
 
 type ProductFormProps = {
   product?: ProductRow | null;
@@ -13,7 +33,47 @@ type ProductFormProps = {
   productSuppliers?: ProductSupplierRow[];
 };
 
+type SaveState = {
+  intent: "draft" | "publish" | null;
+  status: "idle" | "submitting" | "success" | "error";
+  message: string;
+};
+
+type UploadPlaceholder = {
+  id: string;
+  fileName: string;
+  status: "uploading" | "error";
+};
+
+type ToastState = {
+  tone: "success" | "error";
+  message: string;
+};
+
 export function ProductForm({ product, brands, categories, suppliers = [], inventory = [], images = [], productSuppliers = [] }: ProductFormProps) {
+  const router = useRouter();
+  const uploadFormRef = useRef<HTMLFormElement>(null);
+  const [gallery, setGallery] = useState<ProductImageRow[]>(images);
+  const [placeholders, setPlaceholders] = useState<UploadPlaceholder[]>([]);
+  const [saveState, setSaveState] = useState<SaveState>({ intent: null, status: "idle", message: "" });
+  const [uploadingFingerprint, setUploadingFingerprint] = useState<string | null>(null);
+  const [knownFingerprints, setKnownFingerprints] = useState<Set<string>>(() => new Set(images.map(readImageFingerprint).filter(Boolean)));
+  const [busyImageId, setBusyImageId] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [dirty, setDirty] = useState(false);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timeout = window.setTimeout(() => setToast(null), 3600);
+    return () => window.clearTimeout(timeout);
+  }, [toast]);
+
+  useEffect(() => {
+    if (saveState.status !== "success") return;
+    const timeout = window.setTimeout(() => setSaveState({ intent: null, status: "idle", message: "" }), 1900);
+    return () => window.clearTimeout(timeout);
+  }, [saveState.status]);
+
   const stock = inventory.find((row) => !row.variant_id);
   const tags = Array.isArray(product?.tags) ? product.tags.join(", ") : "";
   const retail = Number(product?.retail_price ?? 0);
@@ -21,11 +81,166 @@ export function ProductForm({ product, brands, categories, suppliers = [], inven
   const margin = cost == null || retail <= 0 ? null : ((retail - cost) / retail) * 100;
   const markup = cost == null || cost <= 0 ? null : ((retail - cost) / cost) * 100;
   const market = product?.market_reference_price == null ? null : Number(product.market_reference_price);
+  const orderedGallery = useMemo(
+    () => [...gallery].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order),
+    [gallery],
+  );
+
+  async function handleProductSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const intent = submitter?.value === "publish" ? "publish" : "draft";
+    const formData = new FormData(form);
+    formData.set("intent", intent);
+    setSaveState({ intent, status: "submitting", message: "Guardando..." });
+
+    try {
+      const result = await saveProductAction(formData);
+      if (!result.ok) {
+        setSaveState({ intent, status: "error", message: result.message });
+        setToast({ tone: "error", message: result.message });
+        return;
+      }
+
+      setDirty(false);
+      setSaveState({
+        intent,
+        status: "success",
+        message: intent === "publish" ? "Guardado y visible" : "Guardado",
+      });
+      setToast({ tone: "success", message: result.message });
+      router.refresh();
+    } catch (error) {
+      console.error(error);
+      const message = "No pudimos guardar los cambios";
+      setSaveState({ intent, status: "error", message });
+      setToast({ tone: "error", message });
+    }
+  }
+
+  async function handleUploadSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (uploadingFingerprint) return;
+
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const file = formData.get("image");
+    if (!(file instanceof File) || file.size === 0) {
+      setToast({ tone: "error", message: "No pudimos subir la imagen. Intenta nuevamente." });
+      return;
+    }
+
+    const fingerprint = buildFileFingerprint(file);
+    if (knownFingerprints.has(fingerprint)) {
+      setToast({ tone: "error", message: "Esa imagen ya esta en la galeria." });
+      return;
+    }
+
+    const placeholderId = `upload-${fingerprint}`;
+    formData.set("upload_fingerprint", fingerprint);
+    setUploadingFingerprint(fingerprint);
+    setPlaceholders((current) => [...current.filter((item) => item.id !== placeholderId), { id: placeholderId, fileName: file.name, status: "uploading" }]);
+
+    try {
+      const result = await uploadProductImageAction(formData);
+      if (!result.ok) {
+        setPlaceholders((current) => current.map((item) => (item.id === placeholderId ? { ...item, status: "error" } : item)));
+        setToast({ tone: "error", message: result.message });
+        return;
+      }
+
+      setKnownFingerprints((current) => new Set(current).add(fingerprint));
+      setGallery((current) => mergeImage(current, result.image));
+      setPlaceholders((current) => current.filter((item) => item.id !== placeholderId));
+      setToast({ tone: "success", message: result.duplicate ? "La imagen ya estaba en la galeria." : result.message });
+      uploadFormRef.current?.reset();
+      router.refresh();
+    } catch (error) {
+      console.error(error);
+      setPlaceholders((current) => current.map((item) => (item.id === placeholderId ? { ...item, status: "error" } : item)));
+      setToast({ tone: "error", message: "No pudimos subir la imagen. Intenta nuevamente." });
+    } finally {
+      setUploadingFingerprint(null);
+    }
+  }
+
+  async function handlePrimary(imageId: string) {
+    if (!product) return;
+    setBusyImageId(imageId);
+    try {
+      const formData = new FormData();
+      formData.set("product_id", product.id);
+      formData.set("image_id", imageId);
+      const result = await setPrimaryImageAction(formData);
+      if (!result.ok) {
+        setToast({ tone: "error", message: result.message });
+        return;
+      }
+      setGallery((current) => current.map((image) => ({ ...image, is_primary: image.id === imageId })));
+      setToast({ tone: "success", message: result.message });
+      router.refresh();
+    } catch (error) {
+      console.error(error);
+      setToast({ tone: "error", message: "No pudimos actualizar la imagen principal." });
+    } finally {
+      setBusyImageId(null);
+    }
+  }
+
+  async function handleApproval(imageId: string, approved: boolean) {
+    setBusyImageId(imageId);
+    try {
+      const formData = new FormData();
+      formData.set("image_id", imageId);
+      formData.set("production_approved", String(approved));
+      const result = await approveImageAction(formData);
+      if (!result.ok) {
+        setToast({ tone: "error", message: result.message });
+        return;
+      }
+      setGallery((current) => mergeImage(current, result.image));
+      setToast({ tone: "success", message: result.message });
+      router.refresh();
+    } catch (error) {
+      console.error(error);
+      setToast({ tone: "error", message: approved ? "No pudimos mostrar la imagen." : "No pudimos ocultar la imagen." });
+    } finally {
+      setBusyImageId(null);
+    }
+  }
+
+  async function handleDelete(image: ProductImageRow) {
+    setBusyImageId(image.id);
+    try {
+      const formData = new FormData();
+      formData.set("image_id", image.id);
+      formData.set("storage_path", image.storage_path);
+      const result = await deleteImageAction(formData);
+      if (!result.ok) {
+        setToast({ tone: "error", message: result.message });
+        return;
+      }
+      setGallery((current) => current.filter((item) => item.id !== image.id));
+      setToast({ tone: "success", message: result.message });
+      router.refresh();
+    } catch (error) {
+      console.error(error);
+      setToast({ tone: "error", message: "No pudimos eliminar la imagen." });
+    } finally {
+      setBusyImageId(null);
+    }
+  }
 
   return (
     <div className="admin-editor-grid">
-      <form className="admin-form-panel" action={saveProductAction}>
+      <form className="admin-form-panel" onSubmit={handleProductSubmit} onInput={() => setDirty(true)}>
         {product ? <input type="hidden" name="id" value={product.id} /> : null}
+        <div className={`admin-save-feedback ${dirty ? "is-dirty" : ""}`}>
+          <span>{dirty ? "Cambios sin guardar" : saveState.status === "success" ? saveState.message : "Sin cambios pendientes"}</span>
+          {saveState.status === "error" ? <strong>{saveState.message}</strong> : null}
+        </div>
+
         <section>
           <h2>General</h2>
           <div className="admin-form-grid">
@@ -171,7 +386,11 @@ export function ProductForm({ product, brands, categories, suppliers = [], inven
         <section>
           <h2>Publicacion</h2>
           <div className="admin-toggle-grid">
-            <label><input type="checkbox" name="published" defaultChecked={product?.published ?? false} /> Publicado</label>
+            <label><input type="checkbox" name="is_visible" defaultChecked={product?.is_visible ?? product?.published ?? false} /> Mostrar en tienda</label>
+            <label>
+              <input type="hidden" name="shipping_mode" value="standard" />
+              <input type="checkbox" name="shipping_mode" value="free" defaultChecked={product?.shipping_mode === "free"} /> Envio gratis
+            </label>
             <label><input type="checkbox" name="featured" defaultChecked={product?.featured ?? false} /> Featured</label>
             <label><input type="checkbox" name="is_new" defaultChecked={product?.is_new ?? false} /> Nuevo</label>
             <label><input type="checkbox" name="is_best_seller" defaultChecked={product?.is_best_seller ?? false} /> Best seller</label>
@@ -180,8 +399,12 @@ export function ProductForm({ product, brands, categories, suppliers = [], inven
         </section>
 
         <div className="admin-form-actions">
-          <button className="admin-ghost-button" type="submit" name="intent" value="draft">Guardar borrador</button>
-          <button className="admin-primary-button" type="submit" name="intent" value="publish">Guardar y publicar</button>
+          <button className="admin-ghost-button" type="submit" name="intent" value="draft" disabled={saveState.status === "submitting"}>
+            {saveButtonLabel(saveState, "draft")}
+          </button>
+          <button className="admin-primary-button" type="submit" name="intent" value="publish" disabled={saveState.status === "submitting"}>
+            {saveButtonLabel(saveState, "publish")}
+          </button>
         </div>
       </form>
 
@@ -190,34 +413,51 @@ export function ProductForm({ product, brands, categories, suppliers = [], inven
           <section className="admin-panel">
             <div className="admin-panel-header">
               <h2>Imagenes</h2>
-              <span>{images.length}</span>
+              <span>{orderedGallery.length}</span>
             </div>
-            <form className="admin-upload-box" action={uploadProductImageAction}>
+            <form className="admin-upload-box" ref={uploadFormRef} onSubmit={handleUploadSubmit}>
               <input type="hidden" name="product_id" value={product.id} />
-              <input type="file" name="image" accept="image/png,image/jpeg,image/webp,image/svg+xml" />
-              <input name="alt_text" placeholder="Alt text" />
-              <button className="admin-primary-button" type="submit">Subir imagen</button>
+              <input type="file" name="image" accept="image/png,image/jpeg,image/webp,image/svg+xml" disabled={Boolean(uploadingFingerprint)} />
+              <input name="alt_text" placeholder="Alt text" disabled={Boolean(uploadingFingerprint)} />
+              <button className="admin-primary-button" type="submit" disabled={Boolean(uploadingFingerprint)}>
+                {uploadingFingerprint ? "Subiendo..." : "Subir imagen"}
+              </button>
             </form>
-            <div className="admin-image-grid">
-              {images.map((image) => (
+            <div className="admin-image-grid" aria-live="polite">
+              {placeholders.map((placeholder) => (
+                <div className={`admin-image-item is-${placeholder.status}`} key={placeholder.id}>
+                  <div className="admin-thumb admin-upload-placeholder">
+                    <span className="admin-spinner" aria-hidden="true" />
+                  </div>
+                  <strong>{placeholder.status === "uploading" ? "Subiendo imagen..." : "Error"}</strong>
+                  <span>{placeholder.fileName}</span>
+                </div>
+              ))}
+              {orderedGallery.map((image) => (
                 <div className="admin-image-item" key={image.id}>
                   <div className="admin-thumb" style={{ backgroundImage: `url(${getStoragePublicUrl(image.storage_path)})` }} />
-                  <strong>{image.is_primary ? "Principal" : "Imagen"}</strong>
-                  <span>{image.production_approved ? "Approved" : "Pendiente"}</span>
-                  <form action={setPrimaryImageAction}>
-                    <input type="hidden" name="product_id" value={product.id} />
-                    <input type="hidden" name="image_id" value={image.id} />
-                    <button className="admin-ghost-button" type="submit">Marcar principal</button>
-                  </form>
-                  <form action={approveImageAction}>
-                    <input type="hidden" name="image_id" value={image.id} />
-                    <button className="admin-ghost-button" type="submit">Production approved</button>
-                  </form>
-                  <form action={deleteImageAction}>
-                    <input type="hidden" name="image_id" value={image.id} />
-                    <input type="hidden" name="storage_path" value={image.storage_path} />
-                    <button className="admin-danger-button" type="submit">Eliminar</button>
-                  </form>
+                  <div className="admin-image-status-row">
+                    {image.is_primary ? <span className="admin-badge tone-success">Principal</span> : <span className="admin-badge tone-neutral">Galeria</span>}
+                    {image.production_approved ? <span className="admin-badge tone-success">Visible</span> : <span className="admin-badge tone-warning">Oculta</span>}
+                  </div>
+                  <span>{image.alt_text || image.storage_path.split("/").pop()}</span>
+                  <div className="admin-image-actions">
+                    <button className="admin-ghost-button" type="button" disabled={busyImageId === image.id || image.is_primary} onClick={() => handlePrimary(image.id)}>
+                      Usar como principal
+                    </button>
+                    {image.production_approved ? (
+                      <button className="admin-ghost-button" type="button" disabled={busyImageId === image.id} onClick={() => handleApproval(image.id, false)}>
+                        Ocultar
+                      </button>
+                    ) : (
+                      <button className="admin-ghost-button" type="button" disabled={busyImageId === image.id} onClick={() => handleApproval(image.id, true)}>
+                        Mostrar
+                      </button>
+                    )}
+                    <button className="admin-danger-button" type="button" disabled={busyImageId === image.id} onClick={() => handleDelete(image)}>
+                      Eliminar
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>
@@ -246,6 +486,41 @@ export function ProductForm({ product, brands, categories, suppliers = [], inven
           </section>
         </aside>
       ) : null}
+
+      {toast ? <AdminToast toast={toast} onClose={() => setToast(null)} /> : null}
     </div>
   );
+}
+
+function saveButtonLabel(state: SaveState, intent: "draft" | "publish") {
+  const idle = intent === "publish" ? "Guardar y mostrar" : "Guardar";
+  if (state.intent !== intent) return idle;
+  if (state.status === "submitting") return "Guardando...";
+  if (state.status === "success") return intent === "publish" ? "✓ Guardado y visible" : "✓ Guardado";
+  if (state.status === "error") return "No pudimos guardar";
+  return idle;
+}
+
+function AdminToast({ toast, onClose }: { toast: ToastState; onClose: () => void }) {
+  return (
+    <div className={`admin-toast tone-${toast.tone}`} role="status">
+      <span>{toast.message}</span>
+      <button type="button" onClick={onClose}>Cerrar</button>
+    </div>
+  );
+}
+
+function mergeImage(images: ProductImageRow[], next: ProductImageRow) {
+  const exists = images.some((image) => image.id === next.id);
+  const merged = exists ? images.map((image) => (image.id === next.id ? next : image)) : [next, ...images];
+  return merged.sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || a.sort_order - b.sort_order);
+}
+
+function buildFileFingerprint(file: File) {
+  return `${file.name}:${file.size}:${file.lastModified}`;
+}
+
+function readImageFingerprint(image: ProductImageRow) {
+  const prefix = `admin-upload:${image.product_id}:`;
+  return image.source_url?.startsWith(prefix) ? image.source_url.slice(prefix.length) : "";
 }

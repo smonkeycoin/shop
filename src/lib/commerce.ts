@@ -83,20 +83,112 @@ export function getPublicStockLabel(status: StockStatus) {
   return labels[status];
 }
 
-export function calculateShipping(subtotal: number) {
-  const remainingForFreeShipping = Math.max(0, commerceConfig.freeShippingThreshold - subtotal);
-  const qualifiesForFreeShipping = subtotal >= commerceConfig.freeShippingThreshold;
-  const shippingCost = subtotal === 0 || qualifiesForFreeShipping ? 0 : commerceConfig.defaultShippingCost;
+export type ShippingSettings = {
+  localShippingCity: string;
+  localShippingCost: number;
+  nationalShippingCost: number;
+  localShippingEnabled: boolean;
+};
+
+export type ShippingZone = "cancun_local" | "national";
+
+export type ShippingQuote =
+  | {
+      status: "missing_address";
+      shippingCost: null;
+      shippingAmountCents: null;
+      shippingMethod: null;
+      shippingZone: null;
+      title: "Método de envío";
+      description: "Agrega tu ciudad para calcular el envío.";
+      total: null;
+    }
+  | {
+      status: "ready";
+      shippingCost: number;
+      shippingAmountCents: number;
+      shippingMethod: "Entrega local" | "DHL Express" | "Envío gratis";
+      shippingZone: ShippingZone | "free_product";
+      shippingReason: "free_product" | "standard_local" | "standard_national";
+      title: "ENVÍO LOCAL CANCÚN" | "ENVÍO NACIONAL" | "ENVÍO GRATIS";
+      description: "Entrega local en Cancún." | "Entrega estimada: 2–5 días hábiles según destino." | "Este pedido tiene envío gratis.";
+      total: number;
+    };
+
+export const defaultShippingSettings: ShippingSettings = {
+  localShippingCity: commerceConfig.localShippingCity,
+  localShippingCost: commerceConfig.localShippingCost,
+  nationalShippingCost: commerceConfig.nationalShippingCost,
+  localShippingEnabled: true,
+};
+
+export function normalizeShippingCity(city?: string | null) {
+  return (city ?? "")
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .trim()
+    .toLowerCase();
+}
+
+export function isCancunShippingCity(city?: string | null, settings: ShippingSettings = defaultShippingSettings) {
+  return settings.localShippingEnabled && normalizeShippingCity(city) === normalizeShippingCity(settings.localShippingCity);
+}
+
+export function calculateShipping(
+  subtotal: number,
+  address?: string | { city?: string | null; state?: string | null; postalCode?: string | null } | null,
+  settings: ShippingSettings = defaultShippingSettings,
+  options: { allItemsFreeShipping?: boolean } = {},
+): ShippingQuote {
+  const city = typeof address === "string" ? address : address?.city;
+
+  if (subtotal > 0 && options.allItemsFreeShipping) {
+    return {
+      status: "ready",
+      shippingCost: 0,
+      shippingAmountCents: 0,
+      shippingMethod: "Envío gratis",
+      shippingZone: "free_product",
+      shippingReason: "free_product",
+      title: "ENVÍO GRATIS",
+      description: "Este pedido tiene envío gratis.",
+      total: subtotal,
+    };
+  }
+
+  if (!city?.trim()) {
+    return {
+      status: "missing_address",
+      shippingCost: null,
+      shippingAmountCents: null,
+      shippingMethod: null,
+      shippingZone: null,
+      title: "Método de envío",
+      description: "Agrega tu ciudad para calcular el envío.",
+      total: null,
+    };
+  }
+
+  const local = isCancunShippingCity(city, settings);
+  const shippingCost = subtotal === 0 ? 0 : local ? settings.localShippingCost : settings.nationalShippingCost;
 
   return {
-    qualifiesForFreeShipping,
-    remainingForFreeShipping,
+    status: "ready",
     shippingCost,
+    shippingAmountCents: Math.round(shippingCost * 100),
+    shippingMethod: local ? "Entrega local" : "DHL Express",
+    shippingZone: local ? "cancun_local" : "national",
+    shippingReason: local ? "standard_local" : "standard_national",
+    title: local ? "ENVÍO LOCAL CANCÚN" : "ENVÍO NACIONAL",
+    description: local ? "Entrega local en Cancún." : "Entrega estimada: 2–5 días hábiles según destino.",
     total: subtotal + shippingCost,
-    progress: Math.min(100, (subtotal / commerceConfig.freeShippingThreshold) * 100),
   };
 }
 
 export function getProductDisplayPrice(product: Product, variant?: ProductVariant) {
   return variant?.retailPrice ?? product.retailPrice;
+}
+
+export function isProductPurchasable(product: Product, variant?: ProductVariant) {
+  return getProductDisplayPrice(product, variant) > 0 && getVariantStockStatus(product, variant) !== "out_of_stock";
 }

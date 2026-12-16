@@ -18,8 +18,9 @@ import {
   User,
   X,
 } from "lucide-react";
-import { formatPrice, searchProducts } from "@/data/catalog";
+import { formatPrice } from "@/data/catalog";
 import { getProductAsset } from "@/data/product-assets";
+import type { Product } from "@/types/commerce";
 import { CartDrawer } from "./CartDrawer";
 import { Logo } from "./Logo";
 import { useShop } from "./ShopProvider";
@@ -40,21 +41,43 @@ const navItems = [
 // TODO: Replace public login destination when customer accounts are implemented.
 const publicLoginHref = "/admin/login";
 
-export function Header() {
+type HeaderProps = {
+  products?: Product[];
+};
+
+export function Header({ products }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
-  const { cartCount, favoriteIds, openCart } = useShop();
+  const { cartCount, catalogProducts, favoriteIds, openCart } = useShop();
   const pathname = usePathname();
   const router = useRouter();
+  const searchableProducts = products ?? catalogProducts;
 
   const searchResults = useMemo(() => {
     if (query.trim().length < 2) {
       return [];
     }
 
-    return searchProducts(query).slice(0, 5);
-  }, [query]);
+    const cleanQuery = query.trim().toLowerCase();
+
+    return searchableProducts
+      .filter((product) =>
+        [
+          product.name,
+          product.shortName,
+          product.shortDescription,
+          product.brand,
+          product.sku,
+          ...product.variants.flatMap((variant) => [variant.sku, variant.name]),
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase()
+          .includes(cleanQuery),
+      )
+      .slice(0, 5);
+  }, [query, searchableProducts]);
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -133,9 +156,9 @@ export function Header() {
                           {image ? <Image src={image} alt="" fill sizes="44px" /> : <PackageSearch size={18} aria-hidden="true" />}
                         </span>
                         <span>
-                          <strong>{product.shortName}</strong>
+                          <strong>{product.shortName ?? product.name}</strong>
                           <small>
-                            {product.brand} · {product.sku} · {formatPrice(product.retailPrice)}
+                            {product.brand} · {product.sku} · {product.retailPrice > 0 ? formatPrice(product.retailPrice) : "Precio por confirmar"}
                           </small>
                         </span>
                       </Link>

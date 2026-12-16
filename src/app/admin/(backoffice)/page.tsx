@@ -52,8 +52,10 @@ export default async function AdminDashboardPage({ searchParams }: AdminDashboar
 
       <section className="admin-kpi-strip" aria-label="Indicadores principales">
         <Metric label="Ventas hoy" value={formatMoney(dashboard.kpis.salesToday)} />
-        <Metric label="Pedidos hoy" value={dashboard.kpis.ordersToday} />
-        <Metric label="Ticket promedio" value={formatMoney(dashboard.kpis.averageTicket)} />
+        <Metric label="Envios cobrados" value={formatMoney(dashboard.kpis.shippingToday)} />
+        <Metric label="Total cobrado" value={formatMoney(dashboard.kpis.collectedToday)} />
+        <Metric label="Pedidos pagados" value={dashboard.kpis.paidOrdersToday} />
+        <Metric label="Ticket producto" value={formatMoney(dashboard.kpis.averageTicket)} />
         <Metric label="Por preparar" value={dashboard.kpis.preparing} tone={dashboard.kpis.preparing ? "warning" : "calm"} />
         <Metric label="Clientes" value={dashboard.kpis.customers} />
       </section>
@@ -90,7 +92,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminDashboar
           <div className="admin-panel-header">
             <div>
               <h2>Ventas</h2>
-              <span>{dashboard.includeTest ? "Incluye test/demo" : "Solo ventas reales"}</span>
+              <span>{dashboard.includeTest ? "Subtotal producto, incluye test/demo" : "Subtotal producto, solo pagadas reales"}</span>
             </div>
             <div className="admin-range-toggle" aria-label="Rango de ventas">
               <Link className={range === 7 ? "active" : ""} href={rangeHref(7, includeTest)}>7 dias</Link>
@@ -106,7 +108,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminDashboar
               <MiniSalesBars maxRevenue={maxRevenue} series={salesSeries} />
             </>
           ) : (
-            <EmptyState title="Sin ventas reales registradas." text="Stripe se integra en una fase posterior; Home OS no inventa datos." />
+            <EmptyState title="Sin ventas reales registradas." text="Mercado Pago registra ventas reales cuando el pago queda confirmado." />
           )}
         </article>
 

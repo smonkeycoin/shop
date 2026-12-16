@@ -20,19 +20,22 @@ export default async function SettingsPage() {
         <label>Support email<input name="support_email" type="email" defaultValue={value("support_email", "ventas@neumopractice.com")} /></label>
         <label>Support WhatsApp<input name="support_whatsapp" defaultValue={value("support_whatsapp")} /></label>
         <label>WhatsApp Business number<input name="whatsapp_business_number" defaultValue={value("whatsapp_business_number")} /></label>
-        <label>Free shipping threshold<input name="free_shipping_threshold" type="number" step="0.01" defaultValue={value("free_shipping_threshold", "0")} /></label>
-        <label>Default shipping cost<input name="default_shipping_cost" type="number" step="0.01" defaultValue={value("default_shipping_cost", "0")} /></label>
+        <label>Local shipping city<input name="local_shipping_city" defaultValue={value("local_shipping_city", "Cancun")} /></label>
+        <label>Cancún shipping cents<input name="local_shipping_fee_cents" type="number" step="1" defaultValue={value("local_shipping_fee_cents", "14900")} /></label>
+        <label>National shipping cents<input name="national_shipping_fee_cents" type="number" step="1" defaultValue={value("national_shipping_fee_cents", "18900")} /></label>
         <label>Currency<input name="currency" defaultValue={value("currency", "MXN")} /></label>
         <label>
           Checkout mode
           <select name="checkout_mode" defaultValue={value("checkout_mode", "demo")}>
             <option value="demo">demo</option>
-            <option value="stripe">stripe preparado</option>
+            <option value="mercadopago">Mercado Pago</option>
           </select>
         </label>
         <label><input type="checkbox" name="storefront_enabled" defaultChecked={value("storefront_enabled", "true") === "true"} /> Storefront enabled</label>
         <label><input type="checkbox" name="checkout_enabled" defaultChecked={value("checkout_enabled", "true") === "true"} /> Checkout enabled</label>
         <label><input type="checkbox" name="orders_enabled" defaultChecked={value("orders_enabled", "true") === "true"} /> Orders enabled</label>
+        <label><input type="checkbox" name="local_shipping_enabled" defaultChecked={value("local_shipping_enabled", "true") === "true"} /> Local shipping enabled</label>
+        <label><input type="checkbox" name="free_shipping_enabled" defaultChecked={value("free_shipping_enabled", "false") === "true"} /> Free shipping enabled</label>
         <button className="admin-primary-button" type="submit">Guardar configuracion</button>
       </form>
     </>

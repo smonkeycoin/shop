@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BundleDetail } from "@/components/shop/BundleDetail";
 import { ShopLayout } from "@/components/shop/ShopLayout";
-import { getBundleBySlug } from "@/data/catalog";
 import { getStorefrontCatalog } from "@/lib/repositories/catalogRepository";
 
 type BundlePageProps = {
@@ -12,7 +11,7 @@ type BundlePageProps = {
 export async function generateMetadata({ params }: BundlePageProps): Promise<Metadata> {
   const { slug } = await params;
   const catalog = await getStorefrontCatalog();
-  const bundle = catalog.bundles.find((item) => item.slug === slug) ?? getBundleBySlug(slug);
+  const bundle = catalog.bundles.find((item) => item.slug === slug);
 
   if (!bundle) {
     return { title: "Kit no encontrado | Shop NeumoPractice" };
@@ -26,7 +25,8 @@ export async function generateMetadata({ params }: BundlePageProps): Promise<Met
 
 export default async function BundlePage({ params }: BundlePageProps) {
   const { slug } = await params;
-  const bundle = getBundleBySlug(slug);
+  const catalog = await getStorefrontCatalog();
+  const bundle = catalog.bundles.find((item) => item.slug === slug);
 
   if (!bundle) {
     notFound();

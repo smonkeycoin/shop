@@ -26,16 +26,16 @@ export default async function AssetsPage() {
                   <td><StatusBadge tone={asset.is_primary ? "success" : "neutral"}>{asset.is_primary ? "Primary" : "Gallery"}</StatusBadge></td>
                   <td>
                     <div className="admin-row-actions">
-                      <form action={setPrimaryImageAction}>
+                      <form action={setPrimaryImageFormAction}>
                         <input type="hidden" name="product_id" value={asset.product_id} />
                         <input type="hidden" name="image_id" value={asset.id} />
                         <button type="submit">Primary</button>
                       </form>
-                      <form action={approveImageAction}>
+                      <form action={approveImageFormAction}>
                         <input type="hidden" name="image_id" value={asset.id} />
                         <button type="submit">Approve</button>
                       </form>
-                      <form action={deleteImageAction}>
+                      <form action={deleteImageFormAction}>
                         <input type="hidden" name="image_id" value={asset.id} />
                         <input type="hidden" name="storage_path" value={asset.storage_path} />
                         <button type="submit">Delete</button>
@@ -50,4 +50,19 @@ export default async function AssetsPage() {
       </div>
     </>
   );
+}
+
+async function setPrimaryImageFormAction(formData: FormData) {
+  "use server";
+  await setPrimaryImageAction(formData);
+}
+
+async function approveImageFormAction(formData: FormData) {
+  "use server";
+  await approveImageAction(formData);
+}
+
+async function deleteImageFormAction(formData: FormData) {
+  "use server";
+  await deleteImageAction(formData);
 }

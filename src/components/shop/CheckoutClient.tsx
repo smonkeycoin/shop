@@ -4,15 +4,22 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { FormEvent, ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CheckCircle2, LockKeyhole, PackageSearch, ShieldCheck } from "lucide-react";
 import { commerceConfig } from "@/config/commerce";
 import { formatPrice } from "@/data/catalog";
 import { getProductAsset } from "@/data/product-assets";
 import { createCheckoutOrderAction } from "@/app/checkout/actions";
-import { calculateShipping } from "@/lib/commerce";
+import { calculateShipping, type ShippingSettings } from "@/lib/commerce";
+import {
+  shouldInvalidateLocationForField,
+  validateLocalDeliveryLocation,
+  type DeliveryLocationSnapshot,
+} from "@/lib/delivery-location";
 import { isValidEmail, isValidPhone } from "@/lib/orders";
 import type { OrderItem, ShippingAddress } from "@/types/orders";
+import { LocalDeliveryLocationPicker } from "./LocalDeliveryLocationPicker";
+import { MercadoPagoCardBrick } from "./MercadoPagoCardBrick";
 import { useShop } from "./ShopProvider";
 
 type CheckoutFormState = {
@@ -30,8 +37,15 @@ type CheckoutFormState = {
   state: string;
   references: string;
   customerNotes: string;
-  requiresInvoice: boolean;
   termsAccepted: boolean;
+};
+
+type PaymentSession = {
+  orderId: string;
+  orderNumber: string;
+  lookupToken: string;
+  total: number;
+  publicKey: string;
 };
 
 const CHECKOUT_STORAGE_KEY = "shop-neumopractice-checkout-draft-v1";
@@ -51,19 +65,37 @@ const initialForm: CheckoutFormState = {
   state: "",
   references: "",
   customerNotes: "",
-  requiresInvoice: false,
   termsAccepted: false,
 };
 
-export function CheckoutClient() {
+export function CheckoutClient({
+  googleMapsApiKey,
+  googleMapsMapId,
+  shippingSettings,
+}: {
+  googleMapsApiKey?: string;
+  googleMapsMapId?: string;
+  shippingSettings: ShippingSettings;
+}) {
   const router = useRouter();
   const { cartItems, clearCart, resolveCartBundle, resolveCartProduct, subtotal } = useShop();
   const [form, setForm] = useState<CheckoutFormState>(initialForm);
+  const [deliveryLocation, setDeliveryLocation] = useState<DeliveryLocationSnapshot | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const shipping = calculateShipping(subtotal);
-  const shippingMethod = shipping.qualifiesForFreeShipping ? "Envío estándar · Gratis" : "Envío estándar";
+  const [paymentSession, setPaymentSession] = useState<PaymentSession | null>(null);
+  const googleMapsMocked = typeof window !== "undefined" && Boolean(window.__NEUMOPRACTICE_GOOGLE_MAPS_MOCK__);
+  const shipping = calculateShipping(
+    subtotal,
+    { city: form.city, state: form.state, postalCode: form.postalCode },
+    shippingSettings,
+    {
+      allItemsFreeShipping:
+        cartItems.length > 0 &&
+        cartItems.every((item) => item.type === "product" && resolveCartProduct(item)?.shippingMode === "free"),
+    },
+  );
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
@@ -112,15 +144,40 @@ export function CheckoutClient() {
       }),
     [cartItems, resolveCartBundle, resolveCartProduct],
   );
+  const requiresLocalDeliveryLocation = shipping.status === "ready" && shipping.shippingZone === "cancun_local";
+  const mapsEnabled = Boolean(googleMapsApiKey) || googleMapsMocked;
+  const locationValidation = validateLocalDeliveryLocation({
+    address: { city: form.city, state: form.state },
+    location: deliveryLocation,
+    mapsEnabled,
+    shippingZone: requiresLocalDeliveryLocation ? "cancun_local" : shipping.status === "ready" ? shipping.shippingZone : null,
+  });
 
   function updateField<T extends keyof CheckoutFormState>(field: T, value: CheckoutFormState[T]) {
     setForm((current) => ({ ...current, [field]: value }));
     setErrors((current) => ({ ...current, [field]: "" }));
+    if (shouldInvalidateLocationForField(field) && deliveryLocation?.locationConfirmed) {
+      setDeliveryLocation({ ...deliveryLocation, locationConfirmed: false, locationConfirmedAt: null });
+    }
   }
+
+  const updateAddressFromPlace = useCallback((patch: Partial<CheckoutFormState>) => {
+    setForm((current) => ({ ...current, ...withoutEmptyPatch(patch) }));
+    setErrors((current) => {
+      const next = { ...current };
+      Object.keys(patch).forEach((field) => delete next[field]);
+      delete next.deliveryLocation;
+      return next;
+    });
+  }, []);
+  const updateDeliveryLocation = useCallback((location: DeliveryLocationSnapshot | null) => {
+    setDeliveryLocation(location);
+    setErrors((current) => ({ ...current, deliveryLocation: "" }));
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const nextErrors = validateForm(form, cartItems.length);
+    const nextErrors = validateForm(form, cartItems.length, requiresLocalDeliveryLocation, locationValidation);
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
@@ -138,6 +195,7 @@ export function CheckoutClient() {
       city: form.city.trim(),
       state: form.state.trim(),
       references: form.references.trim() || undefined,
+      deliveryLocation: requiresLocalDeliveryLocation ? deliveryLocation ?? undefined : undefined,
     };
 
     const result = await createCheckoutOrderAction({
@@ -151,7 +209,6 @@ export function CheckoutClient() {
       items: cartItems,
       whatsappOptIn: form.whatsappOptIn,
       customerNotes: form.customerNotes.trim() || undefined,
-      requiresInvoice: form.requiresInvoice,
     });
 
     setSubmitting(false);
@@ -161,10 +218,20 @@ export function CheckoutClient() {
       return;
     }
 
+    setPaymentSession({
+      orderId: result.orderId,
+      orderNumber: result.orderNumber,
+      lookupToken: result.lookupToken,
+      total: result.total,
+      publicKey: result.mercadoPagoPublicKey,
+    });
+  }
+
+  const completePayment = useCallback((href: string) => {
     clearCart();
     window.sessionStorage.removeItem(CHECKOUT_STORAGE_KEY);
-    router.push(`/pedido/${result.orderNumber}?token=${result.lookupToken}`);
-  }
+    router.push(href);
+  }, [clearCart, router]);
 
   if (cartItems.length === 0) {
     return (
@@ -189,7 +256,7 @@ export function CheckoutClient() {
         <div>
           <span className="catalog-eyebrow">CHECKOUT {commerceConfig.currency}</span>
           <h1>Finaliza tu pedido</h1>
-          <p>Crearemos tu pedido en modo demo/pending sin cargos reales.</p>
+          <p>El envío se cobra una sola vez por orden: Cancún local o envío nacional.</p>
         </div>
       </header>
 
@@ -270,6 +337,16 @@ export function CheckoutClient() {
                 onChange={(event) => updateField("references", event.target.value)}
               />
             </Field>
+            {requiresLocalDeliveryLocation ? (
+              <LocalDeliveryLocationPicker
+                apiKey={googleMapsApiKey}
+                error={errors.deliveryLocation}
+                location={deliveryLocation}
+                mapId={googleMapsMapId}
+                onAddressPatch={updateAddressFromPlace}
+                onLocationChange={updateDeliveryLocation}
+              />
+            ) : null}
             <Field label="Notas para tu pedido">
               <textarea
                 rows={2}
@@ -281,33 +358,48 @@ export function CheckoutClient() {
           </CheckoutStep>
 
           <CheckoutStep number="3" title="Método de envío">
-            <div className="shipping-method-card active">
+            <div className={`shipping-method-card ${shipping.status === "ready" ? "active" : "pending"}`} aria-live="polite">
               <ShieldCheck size={20} aria-hidden="true" />
               <div>
-                <strong>{shippingMethod}</strong>
-                <span>3-5 días hábiles</span>
+                <strong>{shipping.title}</strong>
+                {shipping.status === "ready" ? (
+                  <>
+                    <span>{shipping.shippingReason === "free_product" ? "Sin costo de envío" : `${formatPrice(shipping.shippingCost)} por pedido`}</span>
+                    <small>{shipping.description}</small>
+                  </>
+                ) : (
+                  <>
+                    <span>{shipping.description}</span>
+                    <small>Calculado según tu dirección de entrega.</small>
+                  </>
+                )}
               </div>
-              <em>{shipping.shippingCost === 0 ? "Gratis" : formatPrice(shipping.shippingCost)}</em>
+              <em>{shipping.status === "ready" ? formatPrice(shipping.shippingCost) : "Por calcular"}</em>
             </div>
-            <label className="checkout-check">
-              <input
-                type="checkbox"
-                checked={form.requiresInvoice}
-                onChange={(event) => updateField("requiresInvoice", event.target.checked)}
+            {shipping.status === "ready" ? (
+              <p className="shipping-method-note">
+                {shipping.shippingReason === "free_product" ? "Configurado por producto." : "Calculado según tu dirección de entrega."}
+              </p>
+            ) : null}
+            {!paymentSession ? (
+              <div className="secure-payment-panel">
+                <LockKeyhole size={20} aria-hidden="true" />
+                <div>
+                  <span>Pago con tarjeta</span>
+                  <p>Crédito o débito. Procesado de forma segura por Mercado Pago; no necesitas cuenta Mercado Pago para pagar con tarjeta.</p>
+                </div>
+              </div>
+            ) : (
+              <MercadoPagoCardBrick
+                amount={paymentSession.total}
+                lookupToken={paymentSession.lookupToken}
+                orderId={paymentSession.orderId}
+                orderNumber={paymentSession.orderNumber}
+                payerEmail={form.email.trim().toLowerCase()}
+                publicKey={paymentSession.publicKey}
+                onPaidSubmitted={completePayment}
               />
-              <span>
-                Necesito factura
-                <small>La información fiscal se solicitará después de confirmar tu pedido.</small>
-              </span>
-            </label>
-            <div className="demo-payment-panel">
-              <LockKeyhole size={20} aria-hidden="true" />
-              <div>
-                <span>Pago</span>
-                <p>El pago en línea se habilitará en la siguiente fase.</p>
-              </div>
-              <strong>Modo demo</strong>
-            </div>
+            )}
             <label className="checkout-check terms-check">
               <input
                 type="checkbox"
@@ -321,19 +413,26 @@ export function CheckoutClient() {
             </label>
             {errors.termsAccepted ? <p className="field-error">{errors.termsAccepted}</p> : null}
             {errors.cart ? <p className="field-error" aria-live="polite">{errors.cart}</p> : null}
-            <button className="button-primary checkout-submit" type="submit" disabled={submitting}>
-              {submitting ? "Creando pedido..." : "Crear pedido de prueba"}
-            </button>
+            {!paymentSession ? (
+              <button className="button-primary checkout-submit" type="submit" disabled={submitting}>
+                {submitting ? "Creando pedido..." : "Crear pedido y pagar"}
+              </button>
+            ) : null}
           </CheckoutStep>
         </div>
 
         <aside className="checkout-summary-card">
           <button className="summary-mobile-toggle" type="button" onClick={() => setSummaryOpen((current) => !current)}>
             Resumen del pedido
-            <strong>{formatPrice(shipping.total)}</strong>
+            <strong>{shipping.total == null ? `${formatPrice(subtotal)} + envío` : formatPrice(shipping.total)}</strong>
           </button>
           <div className={`summary-content ${summaryOpen ? "open" : ""}`}>
-            <CheckoutSummary items={snapshotItems} subtotal={subtotal} shipping={shipping.shippingCost} total={shipping.total} />
+            <CheckoutSummary
+              items={snapshotItems}
+              subtotal={subtotal}
+              shipping={shipping.shippingCost}
+              total={shipping.total}
+            />
           </div>
         </aside>
       </form>
@@ -383,9 +482,9 @@ function CheckoutSummary({
   total,
 }: {
   items: OrderItem[];
-  shipping: number;
+  shipping: number | null;
   subtotal: number;
-  total: number;
+  total: number | null;
 }) {
   return (
     <>
@@ -413,18 +512,23 @@ function CheckoutSummary({
         </div>
         <div>
           <span>Envío</span>
-          <strong>{shipping === 0 ? "Gratis" : formatPrice(shipping)}</strong>
+          <strong>{shipping == null ? "Por calcular" : formatPrice(shipping)}</strong>
         </div>
         <div className="checkout-summary-total">
           <span>Total</span>
-          <strong>{formatPrice(total)} MXN</strong>
+          <strong>{total == null ? "Por calcular" : `${formatPrice(total)} MXN`}</strong>
         </div>
       </div>
     </>
   );
 }
 
-function validateForm(form: CheckoutFormState, itemCount: number) {
+function validateForm(
+  form: CheckoutFormState,
+  itemCount: number,
+  requiresLocalDeliveryLocation: boolean,
+  locationValidation: ReturnType<typeof validateLocalDeliveryLocation>,
+) {
   const errors: Record<string, string> = {};
 
   if (itemCount === 0) errors.cart = "Tu carrito está vacío.";
@@ -438,7 +542,14 @@ function validateForm(form: CheckoutFormState, itemCount: number) {
   if (!form.postalCode.trim()) errors.postalCode = "Escribe el código postal.";
   if (!form.city.trim()) errors.city = "Escribe la ciudad.";
   if (!form.state.trim()) errors.state = "Escribe el estado.";
+  if (requiresLocalDeliveryLocation && !locationValidation.ok) errors.deliveryLocation = locationValidation.message;
   if (!form.termsAccepted) errors.termsAccepted = "Debes aceptar términos y aviso de privacidad.";
 
   return errors;
+}
+
+function withoutEmptyPatch<T extends Record<string, unknown>>(patch: T) {
+  return Object.fromEntries(
+    Object.entries(patch).filter(([, value]) => typeof value !== "string" || value.trim() !== ""),
+  ) as Partial<CheckoutFormState>;
 }

@@ -12,7 +12,7 @@ export function FeaturedProducts({ products }: FeaturedProductsProps) {
     <section className="section-shell products-section">
       <div className="section-heading-row">
         <div>
-          <h2>Productos destacados</h2>
+          <h2>Catálogo disponible</h2>
         </div>
         <Link className="section-link" href="/productos">
           Ver todos los productos

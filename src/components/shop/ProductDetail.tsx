@@ -15,16 +15,10 @@ import {
   Truck,
 } from "lucide-react";
 import type { Product } from "@/data/catalog";
-import {
-  formatPrice,
-  getCompatibleProducts,
-  getRelatedProducts,
-  getUpsellProducts,
-} from "@/data/catalog";
+import { formatPrice } from "@/data/catalog";
 import { getProductAsset } from "@/data/product-assets";
-import { getProductDisplayPrice, getPublicStockLabel, getVariantStockStatus } from "@/lib/commerce";
+import { getProductDisplayPrice, getPublicStockLabel, getVariantStockStatus, isProductPurchasable } from "@/lib/commerce";
 import { Breadcrumbs } from "./Breadcrumbs";
-import { ProductCard } from "./ProductCard";
 import { ProductImage } from "./ProductImage";
 import { useShop } from "./ShopProvider";
 
@@ -48,13 +42,11 @@ export function ProductDetail({ product }: ProductDetailProps) {
   const price = getProductDisplayPrice(product, selectedVariant);
   const stockStatus = getVariantStockStatus(product, selectedVariant);
   const stockLabel = getPublicStockLabel(stockStatus);
-  const canAdd = stockStatus !== "out_of_stock";
+  const canAdd = isProductPurchasable(product, selectedVariant);
+  const priceLabel = price > 0 ? `${formatPrice(price, product.currency)} MXN` : "Precio por confirmar";
   const galleryImages = [primaryImage, ...product.images.filter((image) => image !== primaryImage)].filter(
     Boolean,
   ) as string[];
-  const relatedProducts = getRelatedProducts(product, 4);
-  const upsellProducts = getUpsellProducts(product, 4);
-  const compatibleProducts = getCompatibleProducts(product, 4);
 
   function handleAddToCart(openAfterAdd = false) {
     if (!canAdd) {
@@ -115,11 +107,12 @@ export function ProductDetail({ product }: ProductDetailProps) {
               {product.ageGroup?.slice(0, 2).map((group) => <span key={group}>{group}</span>)}
               {product.featured ? <span>Destacado</span> : null}
               {product.isNew ? <span>Nuevo</span> : null}
+              {product.shippingMode === "free" ? <span>Envío gratis</span> : null}
             </div>
             <p className="pdp-short-description">{product.shortDescription}</p>
             <div className="pdp-price">
-              <strong>{formatPrice(price, product.currency)} MXN</strong>
-              <span>Precio de demostración · sujeto a actualización</span>
+              <strong>{priceLabel}</strong>
+              {price <= 0 ? <span>Se activará la compra cuando el precio final esté configurado.</span> : null}
             </div>
             <div className={`pdp-stock ${stockLabel.tone}`}>
               <span>{stockLabel.label}</span>
@@ -159,7 +152,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
               </div>
               <button className="button-primary pdp-add" type="button" disabled={!canAdd} onClick={() => handleAddToCart()}>
                 <ShoppingCart size={18} aria-hidden="true" />
-                {canAdd ? "Agregar al carrito" : "Agotado"}
+                {canAdd ? "Agregar al carrito" : stockStatus === "out_of_stock" ? "Agotado" : "No disponible"}
               </button>
             </div>
 
@@ -169,7 +162,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
             <div className="pdp-trust-list">
               <span>
-                <Truck size={17} aria-hidden="true" /> Envíos a todo México
+                <Truck size={17} aria-hidden="true" /> {product.shippingMode === "free" ? "Envío gratis" : "Envíos a todo México"}
               </span>
               <span>
                 <ShieldCheck size={17} aria-hidden="true" /> Productos seleccionados
@@ -183,17 +176,16 @@ export function ProductDetail({ product }: ProductDetailProps) {
 
         <div className="pdp-accordions">
           <Accordion title="Descripción">{product.description}</Accordion>
-          <Accordion title="Características">
-            <List items={product.features} />
-          </Accordion>
-          <Accordion title="Qué incluye">
-            <List items={product.includes} />
-          </Accordion>
-          <Accordion title="Compatibilidad">
-            {compatibleProducts.length > 0
-              ? "Compatibilidad por confirmar con los productos sugeridos abajo."
-              : "Compatibilidad por confirmar."}
-          </Accordion>
+          {product.features.length > 0 ? (
+            <Accordion title="Características">
+              <List items={product.features} />
+            </Accordion>
+          ) : null}
+          {product.includes.length > 0 ? (
+            <Accordion title="Qué incluye">
+              <List items={product.includes} />
+            </Accordion>
+          ) : null}
           <Accordion title="Detalles del producto">
             <dl className="product-details-list">
               <div><dt>SKU</dt><dd>{selectedVariant?.sku ?? product.sku}</dd></div>
@@ -204,63 +196,20 @@ export function ProductDetail({ product }: ProductDetailProps) {
               {product.shippingClass ? <div><dt>Clase de envío</dt><dd>{product.shippingClass}</dd></div> : null}
             </dl>
           </Accordion>
-          <Accordion title="Uso y cuidados">
-            {product.usageNotes ?? "Consultar instrucciones del fabricante y orientación profesional antes de usar."}
-          </Accordion>
+          {product.usageNotes ? <Accordion title="Uso y cuidados">{product.usageNotes}</Accordion> : null}
           <Accordion title="Envíos y devoluciones">
-            Envíos a México en preparación. Las condiciones finales se publicarán antes del lanzamiento comercial.
+            {product.shippingMode === "free"
+              ? "Este producto tiene envío gratis. Si agregas productos con tarifa estándar, se cobrará una sola tarifa por orden."
+              : "Cancún: $149 por pedido. Resto de México: $189 por pedido. El envío se cobra una sola vez por orden."}
           </Accordion>
         </div>
 
-        {upsellProducts.length > 0 ? (
-          <section className="related-section compact-related">
-            <div className="section-heading-row">
-              <div>
-                <h2>Complementa tu compra</h2>
-              </div>
-            </div>
-            <div className="related-grid">
-              {upsellProducts.map((upsellProduct) => (
-                <ProductCard product={upsellProduct} compact key={upsellProduct.id} />
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        {compatibleProducts.length > 0 ? (
-          <section className="compatible-strip">
-            <div>
-              <h2>Compatible con</h2>
-              <p>Compatibilidad por confirmar antes de la compra final.</p>
-            </div>
-            <div className="compatible-list">
-              {compatibleProducts.map((compatibleProduct) => (
-                <Link href={`/productos/${compatibleProduct.slug}`} key={compatibleProduct.id}>
-                  {compatibleProduct.shortName ?? compatibleProduct.name}
-                </Link>
-              ))}
-            </div>
-          </section>
-        ) : null}
-
-        <section className="related-section">
-          <div className="section-heading-row">
-            <div>
-              <h2>También podría interesarte</h2>
-            </div>
-          </div>
-          <div className="related-grid">
-            {relatedProducts.map((relatedProduct) => (
-              <ProductCard product={relatedProduct} compact key={relatedProduct.id} />
-            ))}
-          </div>
-        </section>
       </section>
 
       <div className="mobile-sticky-add">
-        <span>{formatPrice(price, product.currency)}</span>
+        <span>{priceLabel}</span>
         <button type="button" disabled={!canAdd} onClick={() => handleAddToCart()}>
-          {canAdd ? "Agregar" : "Agotado"}
+          {canAdd ? "Agregar" : stockStatus === "out_of_stock" ? "Agotado" : "No disponible"}
         </button>
       </div>
     </>

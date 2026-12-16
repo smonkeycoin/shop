@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, PackageSearch } from "lucide-react";
-import { allCategoryOption, categories } from "@/data/categories";
+import { allCategoryOption, categories as fallbackCategories } from "@/data/categories";
+import type { Category } from "@/types/commerce";
 
 const categoryAssets: Record<string, { src?: string; alt: string; className?: string }[]> = {
   aerocamaras: [
@@ -17,8 +18,8 @@ const categoryAssets: Record<string, { src?: string; alt: string; className?: st
   accesorios: [{ alt: "Accesorio pendiente de imagen", className: "pending" }],
 };
 
-export function CategoryGrid() {
-  const displayedCategories = [...categories, allCategoryOption];
+export function CategoryGrid({ categories: visibleCategories = [] }: { categories?: Category[] }) {
+  const displayedCategories = visibleCategories.length > 0 ? [...visibleCategories, allCategoryOption] : [];
 
   return (
     <section className="section-shell categories-section">
@@ -34,12 +35,13 @@ export function CategoryGrid() {
 
       <div className="category-grid">
         {displayedCategories.map((category) => {
-          const Icon = category.icon;
+          const fallback = fallbackCategories.find((item) => item.slug === category.slug) ?? allCategoryOption;
+          const Icon = fallback.icon;
 
           return (
             <Link
               className="category-card"
-              href={category.id === "todas" ? "/categorias" : `/categorias/${category.slug}`}
+              href={category.id === "todas" ? "/productos" : `/productos?categoria=${category.slug}#product-results`}
               key={category.id}
             >
               <span className="category-visual" aria-hidden="true">

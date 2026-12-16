@@ -1,6 +1,13 @@
 "use server";
 
 import { createPublicServerClient } from "@/lib/supabase/public-server";
+import { prepareMercadoPagoCheckout } from "@/lib/payments/checkout-service";
+import { getMercadoPagoPublicKey, MERCADOPAGO_PROVIDER } from "@/lib/payments/mercadopago";
+import {
+  isCancunLocalAddress,
+  validateLocalDeliveryLocation,
+  type DeliveryLocationSnapshot,
+} from "@/lib/delivery-location";
 import type { CartItem } from "@/components/shop/ShopProvider";
 
 type CheckoutCustomerInput = {
@@ -19,6 +26,7 @@ type CheckoutAddressInput = {
   city: string;
   state: string;
   references?: string;
+  deliveryLocation?: DeliveryLocationSnapshot;
 };
 
 type CheckoutOrderInput = {
@@ -27,13 +35,12 @@ type CheckoutOrderInput = {
   items: CartItem[];
   whatsappOptIn: boolean;
   customerNotes?: string;
-  requiresInvoice: boolean;
 };
 
 export async function createCheckoutOrderAction(input: CheckoutOrderInput) {
   const supabase = createPublicServerClient();
-  const checkoutMode = process.env.CHECKOUT_MODE || process.env.NEXT_PUBLIC_CHECKOUT_MODE || "demo";
-  const isTest = process.env.NODE_ENV !== "production" || process.env.VERCEL_ENV !== "production" || checkoutMode !== "stripe";
+  const checkoutMode = process.env.PAYMENT_PROVIDER || process.env.CHECKOUT_MODE || process.env.NEXT_PUBLIC_CHECKOUT_MODE || "demo";
+  const isTest = process.env.NODE_ENV !== "production" || process.env.VERCEL_ENV !== "production" || checkoutMode !== MERCADOPAGO_PROVIDER;
   let items;
   try {
     items = await resolveCheckoutItems(supabase, input.items);
@@ -44,14 +51,59 @@ export async function createCheckoutOrderAction(input: CheckoutOrderInput) {
       code: "cart_mapping_failed",
     };
   }
+  const customer = sanitizeCustomer(input.customer);
+  const shippingAddress = sanitizeAddress(input.shippingAddress);
+
+  if (!shippingAddress.city) {
+    return {
+      ok: false as const,
+      error: "Agrega tu ciudad para calcular el envío.",
+      code: "shipping_city_required",
+    };
+  }
+
+  const localAddress = isCancunLocalAddress({ city: shippingAddress.city, state: shippingAddress.state });
+  const allFreeShipping = await areAllItemsFreeShipping(supabase, items);
+  const localLocationValidation = validateLocalDeliveryLocation({
+    address: shippingAddress,
+    location: shippingAddress.deliveryLocation,
+    mapsEnabled: Boolean(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY),
+    shippingZone: localAddress && !allFreeShipping ? "cancun_local" : null,
+  });
+
+  if (!localLocationValidation.ok) {
+    return {
+      ok: false as const,
+      error: localLocationValidation.message,
+      code: localLocationValidation.code,
+    };
+  }
+
+  if (checkoutMode !== MERCADOPAGO_PROVIDER) {
+    return {
+      ok: false as const,
+      error: "Mercado Pago no esta configurado para aceptar pagos.",
+      code: "payment_provider_not_configured",
+    };
+  }
+
+  const publicKey = getMercadoPagoPublicKey();
+  if (!publicKey) {
+    return {
+      ok: false as const,
+      error: "Falta configurar Mercado Pago para completar el pago.",
+      code: "mercadopago_public_key_missing",
+    };
+  }
+
   const payload = {
     checkoutMode,
     isTest,
-    customer: sanitizeCustomer(input.customer),
-    shippingAddress: sanitizeAddress(input.shippingAddress),
+    customer,
+    shippingAddress,
     whatsappOptIn: Boolean(input.whatsappOptIn),
     customerNotes: input.customerNotes?.trim() || null,
-    requiresInvoice: Boolean(input.requiresInvoice),
+    requiresInvoice: false,
     items,
   };
 
@@ -75,12 +127,24 @@ export async function createCheckoutOrderAction(input: CheckoutOrderInput) {
     };
   }
 
+  try {
+    await prepareMercadoPagoCheckout(result.orderId ?? "");
+  } catch (error) {
+    return {
+      ok: false as const,
+      error: "No pudimos preparar el pago. Intenta nuevamente.",
+      code: error instanceof Error ? error.message : "payment_prepare_failed",
+    };
+  }
+
   return {
     ok: true as const,
     orderNumber: result.orderNumber,
     orderId: result.orderId ?? "",
     lookupToken: result.lookupToken,
     total: result.total ?? 0,
+    paymentProvider: MERCADOPAGO_PROVIDER,
+    mercadoPagoPublicKey: publicKey,
   };
 }
 
@@ -209,6 +273,37 @@ function sanitizeAddress(address: CheckoutAddressInput) {
     city: address.city.trim(),
     state: address.state.trim(),
     references: address.references?.trim() || "",
+    deliveryLocation: sanitizeDeliveryLocation(address.deliveryLocation),
+  };
+}
+
+async function areAllItemsFreeShipping(
+  supabase: ReturnType<typeof createPublicServerClient>,
+  items: Array<{ productId?: string; type?: string }>,
+) {
+  const productIds = items.filter((item) => item.type === "product" && item.productId).map((item) => item.productId as string);
+  if (productIds.length === 0) return false;
+
+  const { data } = await supabase
+    .from("storefront_products")
+    .select("id,shipping_mode")
+    .in("id", productIds);
+
+  const modes = new Map((data ?? []).map((product) => [product.id ?? "", product.shipping_mode ?? "standard"]));
+  return productIds.every((id) => modes.get(id) === "free");
+}
+
+function sanitizeDeliveryLocation(location?: DeliveryLocationSnapshot | null): DeliveryLocationSnapshot | undefined {
+  if (!location) return undefined;
+  const lat = typeof location.lat === "number" ? location.lat : null;
+  const lng = typeof location.lng === "number" ? location.lng : null;
+  return {
+    lat,
+    lng,
+    googlePlaceId: location.googlePlaceId?.trim() || null,
+    googleFormattedAddress: location.googleFormattedAddress?.trim() || null,
+    locationConfirmed: Boolean(location.locationConfirmed),
+    locationConfirmedAt: location.locationConfirmedAt || null,
   };
 }
 
@@ -225,8 +320,24 @@ function getCheckoutErrorMessage(message: string) {
     return "Uno de los productos ya no esta disponible.";
   }
 
+  if (message.includes("product_price_unavailable")) {
+    return "Uno de los productos aun no tiene precio disponible para compra.";
+  }
+
   if (message.includes("cart_empty")) {
     return "Tu carrito esta vacio.";
+  }
+
+  if (message.includes("delivery_location_unconfirmed")) {
+    return "Confirma el punto exacto de entrega.";
+  }
+
+  if (message.includes("delivery_lat_invalid") || message.includes("delivery_lng_invalid")) {
+    return "No pudimos validar la ubicación de entrega. Intenta nuevamente.";
+  }
+
+  if (message.includes("delivery_location_outside_cancun")) {
+    return "Este punto está fuera de nuestra zona de entrega local. Revisa la ubicación.";
   }
 
   return "No pudimos crear tu pedido. Revisa tu carrito e intenta nuevamente.";

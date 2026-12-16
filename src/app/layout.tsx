@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { OrderProvider } from "@/components/shop/OrderProvider";
 import { ShopProvider } from "@/components/shop/ShopProvider";
+import { getStorefrontCatalog } from "@/lib/repositories/catalogRepository";
 import "./globals.css";
 
 const inter = Inter({
@@ -52,11 +53,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const catalog = await getStorefrontCatalog();
+
   return (
     <html lang="es-MX" className={`${inter.variable} antialiased`} data-scroll-behavior="smooth">
       <body>
-        <ShopProvider>
+        <ShopProvider products={catalog.products} bundles={catalog.bundles}>
           <OrderProvider>{children}</OrderProvider>
         </ShopProvider>
       </body>

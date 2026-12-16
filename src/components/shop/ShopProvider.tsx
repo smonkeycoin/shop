@@ -10,8 +10,7 @@ import {
   useState,
 } from "react";
 import type { Bundle, Product, ProductVariant } from "@/data/catalog";
-import { getBundleById, getProductBySlug } from "@/data/catalog";
-import { getProductDisplayPrice, getVariantStockStatus } from "@/lib/commerce";
+import { getProductDisplayPrice, getVariantStockStatus, isProductPurchasable } from "@/lib/commerce";
 
 export type CartItem = {
   productId: string;
@@ -40,6 +39,8 @@ type AddBundleInput = {
 type ShopContextValue = {
   cartItems: CartItem[];
   cartCount: number;
+  catalogBundles: Bundle[];
+  catalogProducts: Product[];
   subtotal: number;
   isCartOpen: boolean;
   toast: string;
@@ -64,7 +65,15 @@ const FAVORITES_STORAGE_KEY = "shop-neumopractice-favorites-v1";
 
 const ShopContext = createContext<ShopContextValue | null>(null);
 
-export function ShopProvider({ children }: { children: ReactNode }) {
+export function ShopProvider({
+  bundles = [],
+  children,
+  products = [],
+}: {
+  bundles?: Bundle[];
+  children: ReactNode;
+  products?: Product[];
+}) {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<string[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -79,7 +88,11 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         const storedFavorites = window.localStorage.getItem(FAVORITES_STORAGE_KEY);
 
         if (storedCart || legacyCart) {
-          setCartItems(normalizeStoredCart(JSON.parse(storedCart ?? legacyCart ?? "[]")));
+          setCartItems(
+            normalizeStoredCart(JSON.parse(storedCart ?? legacyCart ?? "[]")).filter((item) =>
+              item.type === "bundle" ? resolveBundleFromCatalog(item, bundles) : resolveProductFromCatalog(item, products),
+            ),
+          );
         }
 
         if (storedFavorites) {
@@ -94,7 +107,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, []);
+  }, [bundles, products]);
 
   useEffect(() => {
     if (hasHydrated) {
@@ -136,8 +149,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     const price = getProductDisplayPrice(product, selectedVariant);
     const stockStatus = getVariantStockStatus(product, selectedVariant);
 
-    if (stockStatus === "out_of_stock") {
-      setToast("Producto agotado");
+    if (!isProductPurchasable(product, selectedVariant)) {
+      setToast(stockStatus === "out_of_stock" ? "Producto agotado" : "Producto no disponible para compra");
       return;
     }
 
@@ -246,8 +259,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     [favoriteIds],
   );
 
-  const resolveCartProduct = useCallback((item: CartItem) => getProductBySlug(item.slug), []);
-  const resolveCartBundle = useCallback((item: CartItem) => getBundleById(item.bundleId ?? item.productId), []);
+  const resolveCartProduct = useCallback((item: CartItem) => resolveProductFromCatalog(item, products), [products]);
+  const resolveCartBundle = useCallback((item: CartItem) => resolveBundleFromCatalog(item, bundles), [bundles]);
 
   const cartCount = useMemo(
     () => cartItems.reduce((total, item) => total + item.quantity, 0),
@@ -263,6 +276,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
     () => ({
       cartItems,
       cartCount,
+      catalogBundles: bundles,
+      catalogProducts: products,
       subtotal,
       isCartOpen,
       toast,
@@ -284,12 +299,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       addItem,
       cartCount,
       cartItems,
+      bundles,
       clearCart,
       closeCart,
       favoriteIds,
       isCartOpen,
       isFavorite,
       openCart,
+      products,
       removeItem,
       resolveCartProduct,
       resolveCartBundle,
@@ -311,6 +328,21 @@ export function useShop() {
   }
 
   return context;
+}
+
+function resolveProductFromCatalog(item: CartItem, products: Product[]) {
+  return products.find(
+    (product) =>
+      product.id === item.productId ||
+      product.slug === item.slug ||
+      product.sku === item.sku ||
+      product.variants.some((variant) => variant.id === item.variantId || variant.sku === item.sku),
+  );
+}
+
+function resolveBundleFromCatalog(item: CartItem, bundles: Bundle[]) {
+  const bundleId = item.bundleId ?? item.productId;
+  return bundles.find((bundle) => bundle.id === bundleId || bundle.slug === item.slug);
 }
 
 function normalizeStoredCart(value: unknown): CartItem[] {

@@ -38,9 +38,11 @@ export default async function AnalyticsPage({ searchParams }: AnalyticsPageProps
       </p>
 
       <section className="admin-kpi-grid">
-        <AdminStat label="Ingresos" value={formatMoney(analytics.kpis.revenue)} />
-        <AdminStat label="Pedidos" value={analytics.kpis.orders} />
-        <AdminStat label="Ticket promedio" value={formatMoney(analytics.kpis.averageTicket)} />
+        <AdminStat label="Ventas" value={formatMoney(analytics.kpis.revenue)} />
+        <AdminStat label="Cobros de envio" value={formatMoney(analytics.kpis.shippingRevenue)} />
+        <AdminStat label="Total cobrado" value={formatMoney(analytics.kpis.orderTotal)} />
+        <AdminStat label="Pedidos pagados" value={analytics.kpis.orders} />
+        <AdminStat label="Ticket producto" value={formatMoney(analytics.kpis.averageTicket)} />
         <AdminStat label="Margen bruto" value={`${analytics.kpis.grossMargin.toFixed(1)}%`} />
       </section>
 
@@ -54,7 +56,7 @@ export default async function AnalyticsPage({ searchParams }: AnalyticsPageProps
       <section className="admin-dashboard-grid">
         <article className="admin-panel wide">
           <div className="admin-panel-header">
-            <h2>Ventas por dia</h2>
+            <h2>Ventas de producto por dia</h2>
             <StatusBadge>{analytics.rangeDays} dias</StatusBadge>
           </div>
           {analytics.kpis.orders ? (

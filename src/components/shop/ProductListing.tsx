@@ -1,16 +1,10 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Filter, Search } from "lucide-react";
-import {
-  categories as localCategories,
-  publicBrands as localPublicBrands,
-  publicProducts as localPublicProducts,
-  searchProducts,
-  subcategories,
-} from "@/data/catalog";
+import { Activity, Check, Cloud, Droplets, Filter, LayoutGrid, Package, Search, Wind } from "lucide-react";
+import { subcategories } from "@/data/catalog";
 import type { Brand, Category, Product, StockStatus } from "@/types/commerce";
 import { getStockStatus } from "@/lib/commerce";
 import { Breadcrumbs } from "./Breadcrumbs";
@@ -31,6 +25,13 @@ const availabilityFilters: { id: StockStatus; label: string }[] = [
   { id: "preorder", label: "Sobre pedido" },
   { id: "out_of_stock", label: "Agotado" },
 ];
+const mobileCategoryIconBySlug = {
+  aerocamaras: Wind,
+  nebulizacion: Cloud,
+  "higiene-nasal": Droplets,
+  monitoreo: Activity,
+  accesorios: Package,
+} as const;
 
 type ProductListingProps = {
   initialCategory?: string;
@@ -42,8 +43,10 @@ type ProductListingProps = {
   lockedFilters?: boolean;
   products?: Product[];
   brands?: Brand[];
-  categories?: Category[];
+  categories?: ProductListingCategory[];
 };
+
+export type ProductListingCategory = Omit<Category, "icon">;
 
 export function ProductListing({
   initialCategory,
@@ -53,25 +56,35 @@ export function ProductListing({
   eyebrow = "CATÁLOGO",
   breadcrumbs = [{ label: "Productos" }],
   lockedFilters = false,
-  products = localPublicProducts,
-  brands = localPublicBrands,
-  categories = localCategories,
+  products = [],
+  brands = [],
+  categories = [],
 }: ProductListingProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const resultsRef = useRef<HTMLDivElement | null>(null);
+  const urlCategory = searchParams.get("categoria");
+  const urlBrand = searchParams.get("marca");
+  const query = searchParams.get("q") ?? "";
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [categorySlug, setCategorySlug] = useState(
-    initialCategory ?? searchParams.get("categoria") ?? "todos",
-  );
-  const [brandSlug, setBrandSlug] = useState(initialBrand ?? searchParams.get("marca") ?? "todos");
+  const categorySlug = initialCategory ?? urlCategory ?? "todos";
+  const brandSlug = initialBrand ?? urlBrand ?? "todos";
   const [subcategorySlug, setSubcategorySlug] = useState(searchParams.get("subcategoria") ?? "todos");
   const [availability, setAvailability] = useState("todos");
   const [useTag, setUseTag] = useState("todos");
   const [priceRange, setPriceRange] = useState("todos");
   const [sort, setSort] = useState<SortOption>("recommended");
-  const query = searchParams.get("q") ?? "";
+  const showMobileCategoryGrid = !initialCategory && !initialBrand && !lockedFilters;
+  const mobileCategoryGrid = [
+    { slug: "todos", label: "Todos", Icon: LayoutGrid },
+    ...categories.map((category) => ({
+      slug: category.slug,
+      label: category.shortName,
+      Icon: mobileCategoryIconBySlug[category.slug as keyof typeof mobileCategoryIconBySlug] ?? Package,
+    })),
+  ];
 
-  function syncUrl(nextCategory = categorySlug, nextBrand = brandSlug) {
+  function syncUrl(nextCategory = categorySlug, nextBrand = brandSlug, mode: "push" | "replace" = "replace") {
     const params = new URLSearchParams(searchParams.toString());
 
     if (nextCategory !== "todos") {
@@ -86,7 +99,26 @@ export function ProductListing({
       params.delete("marca");
     }
 
-    router.replace(`/productos${params.toString() ? `?${params.toString()}` : ""}`, { scroll: false });
+    const nextUrl = `/productos${params.toString() ? `?${params.toString()}` : ""}`;
+
+    if (mode === "push") {
+      router.push(nextUrl, { scroll: false });
+      return;
+    }
+
+    router.replace(nextUrl, { scroll: false });
+  }
+
+  function scrollToResults() {
+    window.setTimeout(() => {
+      resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 80);
+  }
+
+  function selectMobileCategory(nextCategory: string) {
+    setSubcategorySlug("todos");
+    syncUrl(nextCategory, brandSlug, "push");
+    scrollToResults();
   }
 
   const filteredProducts = useMemo(() => {
@@ -122,8 +154,6 @@ export function ProductListing({
   }, [availability, brandSlug, categorySlug, priceRange, products, query, sort, subcategorySlug, useTag]);
 
   function clearFilters() {
-    setCategorySlug(initialCategory ?? "todos");
-    setBrandSlug(initialBrand ?? "todos");
     setSubcategorySlug("todos");
     setAvailability("todos");
     setUseTag("todos");
@@ -144,11 +174,9 @@ export function ProductListing({
       lockedFilters={lockedFilters}
       priceRange={priceRange}
       setBrandSlug={(value) => {
-        setBrandSlug(value);
         syncUrl(categorySlug, value);
       }}
       setCategorySlug={(value) => {
-        setCategorySlug(value);
         setSubcategorySlug("todos");
         syncUrl(value, brandSlug);
       }}
@@ -177,14 +205,39 @@ export function ProductListing({
         </div>
       </header>
 
+      {showMobileCategoryGrid ? (
+        <section className="mobile-category-grid-section" aria-label="Explora por categoría">
+          <h2>Explora por categoría</h2>
+          <div className="mobile-category-grid">
+            {mobileCategoryGrid.map(({ slug, label, Icon }) => {
+              const active = categorySlug === slug;
+
+              return (
+                <button
+                  className={active ? "active" : undefined}
+                  type="button"
+                  aria-pressed={active}
+                  key={slug}
+                  onClick={() => selectMobileCategory(slug)}
+                >
+                  <Icon size={22} aria-hidden="true" />
+                  <span>{label}</span>
+                  {active ? <Check className="mobile-category-check" size={15} aria-hidden="true" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
       <div className="catalog-toolbar">
         <button className="filter-trigger" type="button" onClick={() => setMobileFiltersOpen(true)}>
           <Filter size={17} aria-hidden="true" />
-          Filtros
+          <span className="filter-trigger-label-full">Filtros</span>
+          <span className="filter-trigger-label-mobile">Más filtros</span>
         </button>
         <div className="catalog-chips" aria-label="Categorías rápidas">
           <FilterChip active={categorySlug === "todos"} onClick={() => {
-            setCategorySlug("todos");
             syncUrl("todos", brandSlug);
           }}>
             Todos
@@ -194,7 +247,6 @@ export function ProductListing({
               active={categorySlug === category.slug}
               key={category.slug}
               onClick={() => {
-                setCategorySlug(category.slug);
                 syncUrl(category.slug, brandSlug);
               }}
             >
@@ -216,7 +268,7 @@ export function ProductListing({
 
       <div className="catalog-layout">
         <aside className="filter-sidebar">{filters}</aside>
-        <div className="catalog-results">
+        <div className="catalog-results" id="product-results" ref={resultsRef}>
           {query ? (
             <p className="query-note">
               Resultados para <strong>“{query}”</strong>
@@ -233,7 +285,7 @@ export function ProductListing({
               <Search size={36} aria-hidden="true" />
               <h2>No encontramos productos con estos filtros.</h2>
               <button className="button-primary" type="button" onClick={clearFilters}>
-                Limpiar filtros
+                Ver todos los productos
               </button>
             </div>
           )}
@@ -278,7 +330,7 @@ function FilterControls({
   categorySlug: string;
   availability: string;
   brands: Brand[];
-  categories: Category[];
+  categories: ProductListingCategory[];
   lockedFilters: boolean;
   onClear: () => void;
   priceRange: string;
@@ -291,9 +343,10 @@ function FilterControls({
   subcategorySlug: string;
   useTag: string;
 }) {
+  const visibleCategorySlugs = new Set(categories.map((category) => category.slug));
   const visibleSubcategories =
     categorySlug === "todos"
-      ? subcategories
+      ? subcategories.filter((subcategory) => visibleCategorySlugs.has(subcategory.categorySlug))
       : subcategories.filter((subcategory) => subcategory.categorySlug === categorySlug);
 
   return (
@@ -377,10 +430,6 @@ function FilterControls({
 }
 
 function searchCatalogProducts(query: string, products: Product[]) {
-  if (products === localPublicProducts) {
-    return searchProducts(query);
-  }
-
   const cleanQuery = query.trim().toLowerCase();
 
   if (!cleanQuery) {

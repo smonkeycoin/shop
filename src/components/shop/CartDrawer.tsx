@@ -3,9 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Minus, PackageSearch, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { commerceConfig } from "@/config/commerce";
 import { formatPrice } from "@/data/catalog";
 import { getProductAsset } from "@/data/product-assets";
-import { calculateShipping } from "@/lib/commerce";
 import { useShop } from "./ShopProvider";
 
 export function CartDrawer() {
@@ -20,7 +20,6 @@ export function CartDrawer() {
     subtotal,
     updateQuantity,
   } = useShop();
-  const shipping = calculateShipping(subtotal);
 
   return (
     <div className={`cart-layer ${isCartOpen ? "open" : ""}`} aria-hidden={!isCartOpen}>
@@ -114,13 +113,9 @@ export function CartDrawer() {
               <div className="free-shipping-box">
                 <div className="shipping-progress-copy">
                   <span>
-                    {shipping.qualifiesForFreeShipping
-                      ? "¡Tu envío estándar va por nuestra cuenta!"
-                      : `Te faltan ${formatPrice(shipping.remainingForFreeShipping)} para envío gratis`}
+                    Envío por pedido: Cancún {formatPrice(commerceConfig.localShippingCost)} · Nacional{" "}
+                    {formatPrice(commerceConfig.nationalShippingCost)}
                   </span>
-                </div>
-                <div className="shipping-progress" aria-hidden="true">
-                  <span style={{ width: `${shipping.progress}%` }} />
                 </div>
               </div>
               <div>
@@ -128,14 +123,14 @@ export function CartDrawer() {
                 <strong>{formatPrice(subtotal)}</strong>
               </div>
               <div>
-                <span>Envío estimado</span>
-                <span>{shipping.shippingCost === 0 ? "Gratis" : formatPrice(shipping.shippingCost)}</span>
+                <span>Envío</span>
+                <span>Se calcula en checkout</span>
               </div>
               <div className="cart-total">
-                <span>Total estimado</span>
-                <strong>{formatPrice(shipping.total)} MXN</strong>
+                <span>Total productos</span>
+                <strong>{formatPrice(subtotal)} MXN</strong>
               </div>
-              <p>Los precios mostrados actualmente son demostrativos.</p>
+              <p>Disponibilidad y precio se validan antes de crear el pedido.</p>
               <Link className="button-primary cart-checkout" href="/checkout" onClick={closeCart}>
                 Continuar al checkout
               </Link>

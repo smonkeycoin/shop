@@ -1,4 +1,5 @@
 import type { Currency } from "./commerce";
+import type { DeliveryLocationSnapshot } from "@/lib/delivery-location";
 
 export type OrderStatus =
   | "new"
@@ -24,6 +25,7 @@ export type ShippingAddress = {
   city: string;
   state: string;
   references?: string;
+  deliveryLocation?: DeliveryLocationSnapshot;
 };
 
 export type OrderItem = {
@@ -45,6 +47,11 @@ export type Order = {
   createdAt: string;
   updatedAt: string;
   status: OrderStatus;
+  paymentStatus?: "pending" | "pending_payment" | "paid" | "failed" | "refunded";
+  paymentProvider?: string;
+  providerOrderId?: string;
+  paidAt?: string;
+  fulfillmentStatus?: "unfulfilled" | "preparing" | "shipped" | "delivered" | "cancelled";
   customer: OrderCustomer;
   shippingAddress: ShippingAddress;
   items: OrderItem[];

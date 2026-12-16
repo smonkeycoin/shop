@@ -1,13 +1,8 @@
 import { unstable_cache } from "next/cache";
 import { createPublicServerClient } from "@/lib/supabase/public-server";
 import { getStoragePublicUrl } from "@/lib/supabase/storage";
-import {
-  brands as localBrands,
-  bundles as localBundles,
-  categories as localCategories,
-  products as localProducts,
-} from "@/data/catalog";
-import type { Brand, Bundle, Category, Product, ProductVariant, ShippingClass, StockStatus } from "@/types/commerce";
+import { categories as localCategories } from "@/data/catalog";
+import type { Brand, Bundle, Category, Product, ProductVariant, ShippingClass, ShippingMode, StockStatus } from "@/types/commerce";
 import type {
   StorefrontBrandRow,
   StorefrontBundleItemRow,
@@ -53,10 +48,10 @@ async function loadStorefrontCatalog(): Promise<StorefrontCatalog> {
 function getLocalCatalog(): StorefrontCatalog {
   return {
     source: "local",
-    products: localProducts.filter((product) => product.published !== false),
-    categories: localCategories,
-    brands: localBrands.filter((brand) => brand.featured),
-    bundles: localBundles,
+    products: [],
+    categories: [],
+    brands: [],
+    bundles: [],
   };
 }
 
@@ -131,12 +126,15 @@ function mapProducts(
       currency: row.currency,
       retailPrice: Number(row.retail_price),
       compareAtPrice: row.compare_at_price == null ? undefined : Number(row.compare_at_price),
-      priceIsPlaceholder: false,
+      priceIsPlaceholder: Number(row.retail_price) <= 0,
       cost: null,
       featured: row.featured,
       isNew: row.is_new,
       isBestSeller: row.is_best_seller,
       stockStatus: row.stock_status as StockStatus,
+      stockQuantity:
+        productVariants.length === 1 ? productVariants[0]?.stockQuantity : undefined,
+      reorderPoint: undefined,
       variants: productVariants,
       compatibleWith: [],
       features: [],
@@ -145,6 +143,7 @@ function mapProducts(
       ageGroup: Array.isArray(row.age_group) ? (row.age_group as string[]) : undefined,
       tags: Array.isArray(row.tags) ? (row.tags as string[]) : undefined,
       shippingClass: (row.shipping_class ?? undefined) as ShippingClass | undefined,
+      shippingMode: (row.shipping_mode ?? "standard") as ShippingMode,
       weightGrams: row.weight_grams ?? undefined,
       lengthCm: row.length_cm == null ? undefined : Number(row.length_cm),
       widthCm: row.width_cm == null ? undefined : Number(row.width_cm),
